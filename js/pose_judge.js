@@ -1,0 +1,159 @@
+function dist(a, b) {
+  return Math.hypot(a[0] - b[0], a[1] - b[1]);
+}
+
+function calcAngle(a, b, c) {
+  const bax = a[0] - b[0], bay = a[1] - b[1];
+  const bcx = c[0] - b[0], bcy = c[1] - b[1];
+  const mag = Math.hypot(bax, bay) * Math.hypot(bcx, bcy) || 1;
+  const cos = Math.max(-1, Math.min(1, (bax * bcx + bay * bcy) / mag));
+  return (Math.acos(cos) * 180) / Math.PI;
+}
+
+export class PoseJudge {
+  constructor() {
+    this.resetStageState();
+  }
+
+  resetStageState() {
+    this.holdSec = 0;
+    this.twistLeftDone = false;
+    this.twistRightDone = false;
+    this.clapState = "WAIT_OPEN"; // WAIT_OPEN -> WAIT_CLOSE
+    this.clapCount = 0;
+    this.punchCount = 0;
+    this.punchCooldown = 0;
+    this.prevLWrist = null;
+    this.prevRWrist = null;
+  }
+
+  /**
+   * 回傳 { progress: 0~100, statusText: string, punchHit: boolean }
+   */
+  evaluate(stageId, joints, dt) {
+    if (!joints || !joints.l_shoulder || !joints.r_shoulder) {
+      return { progress: 0, statusText: "請站入鏡頭中央，顯示完整上半身", punchHit: false };
+    }
+
+    const ls = joints.l_shoulder;
+    const rs = joints.r_shoulder;
+    const le = joints.l_elbow;
+    const re = joints.r_elbow;
+    const lw = joints.l_wrist;
+    const rw = joints.r_wrist;
+    const lh = joints.l_hip;
+    const rh = joints.r_hip;
+
+    const sw = Math.max(0.06, dist(ls, rs)); // 肩寬作為比例基準
+    const shoulderY = (ls[1] + rs[1]) * 0.5;
+
+    // === 第 1 關：雙手高舉過頭頂 ===
+    if (stageId === 1) {
+      if (!lw || !rw || !le || !re) return { progress: 0, statusText: "請舉起雙手", punchHit: false };
+      const highEnough = lw[1] < shoulderY - 0.55 * sw && rw[1] < shoulderY - 0.55 * sw;
+      const straightEnough = calcAngle(ls, le, lw) > 130 && calcAngle(rs, re, rw) > 130;
+
+      if (highEnough && straightEnough) {
+        this.holdSec = Math.min(3.0, this.holdSec + dt);
+      } else {
+        this.holdSec = Math.max(0, this.holdSec - dt * 0.4);
+      }
+      const progress = Math.round((this.holdSec / 3.0) * 100);
+      return {
+        progress,
+        statusText: highEnough ? `動作達標！維持伸展 (${this.holdSec.toFixed(1)}s / 3.0s)` : "請將雙手盡量高舉過頭並伸直",
+        punchHit: false
+      };
+    }
+
+    // === 第 2 關：Y 字開胸伸展 ===
+    if (stageId === 2) {
+      if (!lw || !rw) return { progress: 0, statusText: "請張開雙臂向上延展", punchHit: false };
+      const raised = lw[1] < shoulderY - 0.15 * sw && rw[1] < shoulderY - 0.15 * sw;
+      const wideOpen = dist(lw, rw) > 1.75 * sw;
+
+      if (raised && wideOpen) {
+        this.holdSec = Math.min(3.0, this.holdSec + dt);
+      } else {
+        this.holdSec = Math.max(0, this.holdSec - dt * 0.4);
+      }
+      const progress = Math.round((this.holdSec / 3.0) * 100);
+      return {
+        progress,
+        statusText: (raised && wideOpen) ? `胸腔已打開！維持 (${this.holdSec.toFixed(1)}s / 3.0s)` : "雙手向斜上方大張開（Y 字型）",
+        punchHit: false
+      };
+    }
+
+    // === 第 3 關：上半身左右大幅度旋轉扭轉 ===
+    if (stageId === 3) {
+      if (!lw || !rw || !lh || !rh) return { progress: 0, statusText: "請左右轉動上半身", punchHit: false };
+      const midX = (ls[0] + rs[0] + lh[0] + rh[0]) * 0.25;
+      const bothLeft = lw[0] < midX - 0.35 * sw && rw[0] < midX - 0.35 * sw;
+      const bothRight = lw[0] > midX + 0.35 * sw && rw[0] > midX + 0.35 * sw;
+
+      if (bothLeft) this.twistLeftDone = true;
+      if (bothRight) this.twistRightDone = true;
+
+      const progress = (this.twistLeftDone ? 50 : 0) + (this.twistRightDone ? 50 : 0);
+      let hint = "雙腳固定，將雙手與上半身大力轉向左側與右側";
+      if (this.twistLeftDone && !this.twistRightDone) hint = "左側完成！請轉向右側";
+      if (!this.twistLeftDone && this.twistRightDone) hint = "右側完成！請轉向左側";
+      if (progress === 100) hint = "左右扭轉解鎖完成！";
+
+      return { progress, statusText: hint, punchHit: false };
+    }
+
+    // === 第 4 關：雙臂大張開 → 向前合掌（2 次） ===
+    if (stageId === 4) {
+      if (!lw || !rw) return { progress: 0, statusText: "請張開雙臂再合掌", punchHit: false };
+      const wristDist = dist(lw, rw);
+
+      if (this.clapState === "WAIT_OPEN" && wristDist > 2.0 * sw) {
+        this.clapState = "WAIT_CLOSE";
+      } else if (this.clapState === "WAIT_CLOSE" && wristDist < 0.55 * sw) {
+        this.clapCount = Math.min(2, this.clapCount + 1);
+        this.clapState = "WAIT_OPEN";
+      }
+
+      const progress = Math.round((this.clapCount / 2) * 100);
+      const statusText = this.clapState === "WAIT_OPEN"
+        ? `請將雙臂向兩側大幅度張開 (${this.clapCount}/2)`
+        : `很好！現在雙手向前合掌 (${this.clapCount}/2)`;
+
+      return { progress, statusText, punchHit: false };
+    }
+
+    // === 第 5 關：連續左右出拳（6 拳擊破防護罩） ===
+    if (stageId === 5) {
+      if (!lw || !rw || !le || !re) return { progress: 0, statusText: "準備左右出拳", punchHit: false };
+      this.punchCooldown = Math.max(0, this.punchCooldown - dt);
+
+      let punchHit = false;
+      if (this.prevLWrist && this.prevRWrist && dt > 0.001) {
+        const lSpeed = dist(lw, this.prevLWrist) / dt;
+        const rSpeed = dist(rw, this.prevRWrist) / dt;
+        const lExtended = calcAngle(ls, le, lw) > 130;
+        const rExtended = calcAngle(rs, re, rw) > 130;
+
+        if (this.punchCooldown <= 0 && ((lSpeed > 1.5 && lExtended) || (rSpeed > 1.5 && rExtended))) {
+          this.punchCount = Math.min(6, this.punchCount + 1);
+          this.punchCooldown = 0.25;
+          punchHit = true;
+        }
+      }
+
+      this.prevLWrist = [...lw];
+      this.prevRWrist = [...rw];
+
+      const progress = Math.round((this.punchCount / 6) * 100);
+      return {
+        progress,
+        statusText: `快速左右出拳擊破母體防護罩！(${this.punchCount}/6)`,
+        punchHit
+      };
+    }
+
+    return { progress: 0, statusText: "", punchHit: false };
+  }
+}

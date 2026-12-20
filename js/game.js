@@ -1,0 +1,265 @@
+import { PoseJudge } from "./pose_judge.js";
+
+export const STAGES = [
+  {
+    id: 1,
+    code: "01 // INFILTRATE",
+    title: "潛進數位基地",
+    instruction: "雙手高舉過頭頂，帶動脊椎與側腰延展",
+    targetMuscles: "斜方肌 / 側腰肌群",
+    duration: 15,
+    tip: "偵測動作啟動！向上伸展能幫久坐的背部拉開舒展空間，喚醒上半身知覺。"
+  },
+  {
+    id: 2,
+    code: "02 // LOCATE",
+    title: "尋找道具",
+    instruction: "雙手向斜上方大張開（Y 字型），打開胸腔與肩關節",
+    targetMuscles: "菱形肌 / 前鋸肌",
+    duration: 15,
+    tip: "取得解密道具！向上開展能讓緊繃的肩頸放鬆打開，讓呼吸更順暢。"
+  },
+  {
+    id: 3,
+    code: "03 // UNLOCK",
+    title: "開啟機關",
+    instruction: "雙腳固定，上半身左右大幅度旋轉扭轉",
+    targetMuscles: "腹斜肌與下背核心",
+    duration: 15,
+    tip: "機關已解除！久坐容易讓身體僵硬，適度扭轉核心能幫腰背釋放緊繃感。"
+  },
+  {
+    id: 4,
+    code: "04 // DECRYPT",
+    title: "密碼解鎖",
+    instruction: "雙臂向兩側大幅度伸展後，再向前合掌（重複 2 次）",
+    targetMuscles: "胸大肌與肩胛內收",
+    duration: 15,
+    tip: "密碼驗證通過！開胸與內收能喚醒前側肌群，立刻把久坐縮著的身體推回舒展狀態。"
+  },
+  {
+    id: 5,
+    code: "05 // BREAK THE LIMIT",
+    title: "找到母體，拳擊破局",
+    instruction: "連續左右快速出拳，擊破母體核心防護罩",
+    targetMuscles: "上肢與核心心肺升溫",
+    duration: 20,
+    tip: "母體已擊破！短時間快速出拳能瞬間讓身體升溫，系統正式重啟，歡迎回到現實！"
+  }
+];
+
+const AUTO_START_SEC = 1.5;      // 雙手張開超過肩膀 1.5 秒自動開始
+const TIP_AUTO_NEXT_SEC = 3.0;   // 第 1~4 關結束後 3 秒自動下一關
+const LAST_TIP_TO_BOOTH_SEC = 5.0; // 第 5 關結束後 5 秒自動進拍貼
+
+export class GameFlow {
+  constructor({ onCapture, onComplete } = {}) {
+    this.judge = new PoseJudge();
+    this.onCapture = onCapture || (() => {});
+    this.onComplete = onComplete || (() => {});
+
+    this.phase = "IDLE"; // IDLE | SCANNING | STAGE | TIP | DONE
+    this.stageIdx = 0;
+    this.phaseTimer = 0;
+    this.totalElapsed = 0;
+    this.progress = 0;
+    this.statusText = "雙手向兩側張開超過肩膀 1.5 秒即可自動開始";
+    this.tipPreviewMode = false;
+    this.tipCountdown = 0;
+    this.autoStartHold = 0;
+    this.punchFlash = 0;
+    this._capturedSlots = [false, false, false];
+  }
+
+  currentStage() {
+    return STAGES[this.stageIdx];
+  }
+
+  _triggerCapture(slotIndex) {
+    if (!this._capturedSlots[slotIndex]) {
+      this._capturedSlots[slotIndex] = true;
+      this.onCapture(slotIndex);
+    }
+  }
+
+  start() {
+    this.phase = "SCANNING";
+    this.stageIdx = 0;
+    this.phaseTimer = 0;
+    this.totalElapsed = 0;
+    this.progress = 0;
+    this.autoStartHold = 0;
+    this.tipPreviewMode = false;
+    this.tipCountdown = 0;
+    this._capturedSlots = [false, false, false];
+    this.judge.resetStageState();
+  }
+
+  reset() {
+    this.phase = "IDLE";
+    this.stageIdx = 0;
+    this.phaseTimer = 0;
+    this.totalElapsed = 0;
+    this.progress = 0;
+    this.autoStartHold = 0;
+    this.tipPreviewMode = false;
+    this.tipCountdown = 0;
+    this._capturedSlots = [false, false, false];
+    this.statusText = "雙手向兩側張開超過肩膀 1.5 秒即可自動開始";
+    this.judge.resetStageState();
+  }
+
+  goToStage(idx) {
+    this.stageIdx = Math.max(0, Math.min(STAGES.length - 1, idx));
+    this.phase = this.tipPreviewMode ? "TIP" : "STAGE";
+    this.phaseTimer = 0;
+    this.progress = 0;
+    this.tipCountdown = 0;
+    this.judge.resetStageState();
+  }
+
+  finishToPhotoBooth() {
+    for (let i = 0; i < 3; i++) {
+      this._triggerCapture(i);
+    }
+    this.phase = "DONE";
+    this.onComplete();
+  }
+
+  prevStage() {
+    if (this.phase === "IDLE" || this.phase === "SCANNING") {
+      this.goToStage(0);
+      return;
+    }
+    this.goToStage(this.stageIdx - 1);
+  }
+
+  nextStage() {
+    if (this.phase === "IDLE") {
+      this.start();
+      return;
+    }
+    if (this.phase === "SCANNING") {
+      this._triggerCapture(0);
+      this.goToStage(0);
+      return;
+    }
+    if (this.stageIdx === 1) {
+      this._triggerCapture(1);
+    }
+    if (this.stageIdx < STAGES.length - 1) {
+      this.goToStage(this.stageIdx + 1);
+    } else {
+      this._triggerCapture(2);
+      this.finishToPhotoBooth();
+    }
+  }
+
+  setTipPreview(enabled) {
+    this.tipPreviewMode = enabled;
+    if (this.phase === "STAGE" && enabled) {
+      this.phase = "TIP";
+      this.phaseTimer = 0;
+    } else if (this.phase === "TIP" && !enabled) {
+      this.phase = "STAGE";
+    }
+  }
+
+  closeTipAndContinue() {
+    this.tipPreviewMode = false;
+    this.tipCountdown = 0;
+    if (this.stageIdx < STAGES.length - 1) {
+      this.goToStage(this.stageIdx + 1);
+    } else {
+      this.finishToPhotoBooth();
+    }
+  }
+
+  _checkArmsWideOpen(joints) {
+    if (!joints || !joints.l_shoulder || !joints.r_shoulder || !joints.l_wrist || !joints.r_wrist) {
+      return false;
+    }
+    const ls = joints.l_shoulder;
+    const rs = joints.r_shoulder;
+    const lw = joints.l_wrist;
+    const rw = joints.r_wrist;
+
+    const sw = Math.hypot(ls[0] - rs[0], ls[1] - rs[1]);
+    if (sw < 0.05) return false;
+
+    const wristDist = Math.hypot(lw[0] - rw[0], lw[1] - rw[1]);
+    // 雙手腕距離大於 1.65 倍肩寬，即判定為「雙手張開超過肩膀」
+    return wristDist > sw * 1.65;
+  }
+
+  update(dt, sensorData, allowAutoStart = true) {
+    if (this.punchFlash > 0) {
+      this.punchFlash = Math.max(0, this.punchFlash - dt * 3.5);
+    }
+
+    if (this.phase === "DONE") return;
+
+    // === 待機階段：偵測雙手張開超過肩膀 1.5 秒自動開始 ===
+    if (this.phase === "IDLE") {
+      if (allowAutoStart && sensorData.has_person && this._checkArmsWideOpen(sensorData.joints)) {
+        this.autoStartHold = Math.min(AUTO_START_SEC, this.autoStartHold + dt);
+        this.progress = Math.round((this.autoStartHold / AUTO_START_SEC) * 100);
+        this.statusText = `偵測到雙手張開！維持啟動中 (${this.autoStartHold.toFixed(1)}s / ${AUTO_START_SEC.toFixed(1)}s)`;
+
+        if (this.autoStartHold >= AUTO_START_SEC) {
+          this.start();
+        }
+      } else {
+        this.autoStartHold = Math.max(0, this.autoStartHold - dt * 0.8);
+        this.progress = Math.round((this.autoStartHold / AUTO_START_SEC) * 100);
+        this.statusText = "雙手向兩側張開超過肩膀 1.5 秒即可自動開始（或點擊下方按鈕）";
+      }
+      return;
+    }
+
+    this.phaseTimer += dt;
+    this.totalElapsed += dt;
+
+    // === 掃描階段 ===
+    if (this.phase === "SCANNING") {
+      this.progress = Math.min(100, Math.round((this.phaseTimer / 3.5) * 100));
+      this.statusText = "正在建立數位殘影 (RESIDUAL SELF IMAGE)...";
+      if (this.progress >= 85) {
+        this._triggerCapture(0);
+      }
+      if (this.phaseTimer >= 3.5) {
+        this.goToStage(0);
+      }
+      return;
+    }
+
+    // === 關卡互動階段 ===
+    if (this.phase === "STAGE") {
+      const stage = this.currentStage();
+      const res = this.judge.evaluate(stage.id, sensorData.joints, dt);
+      this.progress = res.progress;
+      this.statusText = res.statusText;
+      if (res.punchHit) this.punchFlash = 1;
+
+      if (this.progress >= 100) {
+        if (stage.id === 2) this._triggerCapture(1);
+        if (stage.id === 5) this._triggerCapture(2);
+
+        this.phase = "TIP";
+        this.phaseTimer = 0;
+      }
+      return;
+    }
+
+    // === 過場提示階段：自動倒數轉場 ===
+    if (this.phase === "TIP" && !this.tipPreviewMode) {
+      const isLastStage = this.stageIdx === STAGES.length - 1;
+      const waitSec = isLastStage ? LAST_TIP_TO_BOOTH_SEC : TIP_AUTO_NEXT_SEC;
+      this.tipCountdown = Math.max(0, waitSec - this.phaseTimer);
+
+      if (this.phaseTimer >= waitSec) {
+        this.closeTipAndContinue();
+      }
+    }
+  }
+}

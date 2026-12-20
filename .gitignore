@@ -1,0 +1,7 @@
+# 排除 Python 後端、虛擬環境與大型模型檔
+venv/
+.venv/
+__pycache__/
+*.pyc
+*.task
+sensor_c922.py

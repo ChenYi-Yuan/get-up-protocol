@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:," />
+  <title>GET UP PROTOCOL // 指令協定</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #020403;
+      color: #6aff9b;
+      font-family: "Courier New", Consolas, monospace;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      overflow: hidden;
+    }
+
+    /* === 封面頁 Overlay === */
+    .cover-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background:
+        radial-gradient(circle at 50% 40%, rgba(16, 64, 34, 0.35), #020503 75%),
+        repeating-linear-gradient(
+          0deg,
+          rgba(106, 255, 155, 0.03) 0px,
+          rgba(106, 255, 155, 0.03) 1px,
+          transparent 1px,
+          transparent 4px
+        );
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      transition: opacity 0.4s ease, visibility 0.4s ease;
+    }
+    .cover-overlay.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .cover-box {
+      width: min(820px, 92vw);
+      border: 1px solid rgba(106, 255, 155, 0.55);
+      background: rgba(3, 12, 7, 0.88);
+      border-radius: 8px;
+      padding: 44px 36px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+      box-shadow: 0 0 40px rgba(106, 255, 155, 0.14);
+    }
+    .cover-tag {
+      font-size: 0.85rem;
+      letter-spacing: 3px;
+      color: #ff7ae8;
+    }
+    .cover-title {
+      font-size: clamp(2rem, 5vw, 3.4rem);
+      font-weight: bold;
+      letter-spacing: 4px;
+      color: #8bff4d;
+      text-shadow: 0 0 18px rgba(139, 255, 77, 0.45);
+    }
+    .cover-subtitle {
+      font-size: 1.15rem;
+      color: #d3ffe2;
+      letter-spacing: 2px;
+    }
+    .cover-desc {
+      max-width: 580px;
+      font-size: 0.92rem;
+      line-height: 1.7;
+      color: #9ed9b1;
+    }
+    .cover-actions {
+      display: flex;
+      gap: 14px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .cover-actions button {
+      padding: 12px 26px;
+      font-size: 1rem;
+      letter-spacing: 1px;
+    }
+    .cover-hint {
+      font-size: 0.78rem;
+      color: rgba(168, 245, 194, 0.6);
+      margin-top: 6px;
+    }
+
+    .topbar, .bottombar {
+      width: min(96vw, 1440px);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.85rem;
+    }
+
+    .stage-wrap {
+      position: relative;
+      width: min(96vw, 1440px);
+      aspect-ratio: 2 / 1;
+      border: 1px solid rgba(106, 255, 155, 0.45);
+      background: #040806;
+      overflow: hidden;
+    }
+
+    #stage {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .hud-top {
+      position: absolute;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(820px, 90%);
+      background: rgba(3, 12, 7, 0.88);
+      border: 1px solid rgba(106, 255, 155, 0.55);
+      border-radius: 6px;
+      padding: 10px 18px;
+      text-align: center;
+    }
+    .hud-top .stage-title { font-size: 1.1rem; font-weight: bold; letter-spacing: 1px; }
+    .hud-top .stage-inst { font-size: 0.9rem; color: #d3ffe2; margin-top: 4px; }
+
+    .hud-bottom {
+      position: absolute;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(720px, 85%);
+      background: rgba(3, 12, 7, 0.86);
+      border: 1px solid rgba(106, 255, 155, 0.4);
+      border-radius: 6px;
+      padding: 10px 16px;
+    }
+    .progress-track {
+      width: 100%;
+      height: 12px;
+      background: rgba(106, 255, 155, 0.15);
+      border-radius: 6px;
+      overflow: hidden;
+      margin-top: 6px;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: #6aff9b;
+      transition: width 0.08s linear;
+    }
+
+    /* 系統過場彈窗 */
+    .modal-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(2, 8, 5, 0.92);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 10;
+    }
+    .modal-overlay.show { display: flex; }
+
+    .tip-card {
+      width: min(680px, 90%);
+      background: #06170e;
+      border: 2px solid #6aff9b;
+      border-radius: 8px;
+      padding: 24px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      text-align: center;
+    }
+    .tip-card h2 { font-size: 1.25rem; color: #8bff4d; }
+    .tip-card .muscle-tag { font-size: 0.85rem; color: #ff7ae8; }
+    .tip-card p { font-size: 1.05rem; line-height: 1.6; color: #e4ffee; }
+
+    /* 通關拍貼彈窗 */
+    .booth-layout {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 36px;
+      height: 92%;
+      width: min(1020px, 94%);
+    }
+    .booth-preview {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #boothCanvas {
+      max-height: 100%;
+      width: auto;
+      border-radius: 6px;
+      box-shadow: 0 0 28px rgba(106, 255, 155, 0.28);
+    }
+    .booth-panel {
+      flex: 1;
+      max-width: 460px;
+      background: #06170e;
+      border: 1px solid #6aff9b;
+      border-radius: 8px;
+      padding: 20px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .booth-panel h2 { font-size: 1.2rem; color: #8bff4d; }
+    .booth-panel p { font-size: 0.88rem; line-height: 1.5; color: #d3ffe2; }
+
+    .qr-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: #030b06;
+      border: 1px dashed rgba(106, 255, 155, 0.5);
+      border-radius: 6px;
+      padding: 14px;
+      min-height: 196px;
+      text-align: center;
+    }
+    .qr-box img {
+      width: 164px;
+      height: 164px;
+      background: #fff;
+      padding: 6px;
+      border-radius: 4px;
+      display: none;
+    }
+    .qr-status { font-size: 0.82rem; color: #a8f5c2; }
+
+    .btn-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    button {
+      background: #123323;
+      color: #c7ffd9;
+      border: 1px solid #6aff9b;
+      padding: 6px 14px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 0.85rem;
+    }
+    button:hover { background: #1e5239; }
+    button.primary { background: #1c5c3b; font-weight: bold; }
+    button.purple { border-color: #d46aff; color: #f0c9ff; background: #29113b; }
+    button.purple:hover { background: #3e1a59; }
+
+    label.toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      user-select: none;
+      background: #0a1f14;
+      border: 1px solid rgba(106, 255, 155, 0.4);
+      padding: 5px 10px;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body>
+  <!-- 封面頁 -->
+  <div id="coverOverlay" class="cover-overlay">
+    <div class="cover-box">
+      <div class="cover-tag">SYSTEM STATUS // SLEEP MODE DETECTED</div>
+      <div class="cover-title">GET UP PROTOCOL</div>
+      <div class="cover-subtitle">指令協定：解除久坐休眠模式</div>
+      <p class="cover-desc">
+        久坐不動、低頭滑手機，就是現代人的休眠艙。<br />
+        親手用身體執行 5 項伸展與出拳指令，建立你的數位殘影，突破限制、重啟系統。
+      </p>
+      <div class="cover-actions">
+        <button id="coverWsBtn" class="primary" type="button">進入正式模式（展場主機）</button>
+        <button id="coverWebBtn" type="button">進入試玩模式（瀏覽器鏡頭）</button>
+      </div>
+      <div class="cover-hint">建議使用電腦橫向全螢幕體驗 ｜ 按 Enter 可直接進入正式模式</div>
+    </div>
+  </div>
+
+  <div class="topbar">
+    <span><strong>GET UP PROTOCOL</strong> // 指令協定</span>
+    <div class="btn-group">
+      <button id="modeWebBtn" type="button">試玩模式</button>
+      <button id="modeWsBtn" class="primary" type="button">正式模式</button>
+      <span id="wsStatus">WS: 連線中...</span>
+    </div>
+  </div>
+
+  <div class="stage-wrap">
+    <canvas id="stage" width="1920" height="960"></canvas>
+
+    <div class="hud-top">
+      <div id="stageTitle" class="stage-title">SLEEP MODE // 系統休眠中</div>
+      <div id="stageInst" class="stage-inst">請站到鏡頭前，雙手向兩側張開超過肩膀 1.5 秒自動開始</div>
+    </div>
+
+    <div class="hud-bottom">
+      <div style="display:flex; justify-content:space-between; font-size:0.85rem;">
+        <span id="statusText">等待啟動...</span>
+        <span id="progressPct">0%</span>
+      </div>
+      <div class="progress-track">
+        <div id="progressFill" class="progress-fill"></div>
+      </div>
+    </div>
+
+    <!-- 過場知識彈窗 -->
+    <div id="tipModal" class="modal-overlay">
+      <div class="tip-card">
+        <h2 id="tipTitle">SYSTEM FEEDBACK // 系統過場提示</h2>
+        <div id="tipMuscle" class="muscle-tag"></div>
+        <p id="tipContent"></p>
+        <div class="btn-group" style="justify-content:center; margin-top:8px;">
+          <button id="returnStageBtn" type="button">返回體驗畫面</button>
+          <button id="continueNextBtn" class="primary" type="button">繼續下一關 (Space)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 03 / PHOTO BOOTH 通關拍貼彈窗 -->
+    <div id="boothModal" class="modal-overlay">
+      <div class="booth-layout">
+        <div class="booth-preview">
+          <canvas id="boothCanvas" width="720" height="1560"></canvas>
+        </div>
+
+        <div class="booth-panel">
+          <h2>03 / PHOTO BOOTH // 通關打卡</h2>
+          <p>系統已自動抓拍初次掃描、伸展闖關與最後一拳三個瞬間。選擇款式後掃描 QR Code 下載到手機相簿。</p>
+
+          <div class="btn-group">
+            <button id="themeGreenBtn" class="primary" type="button">綠款</button>
+            <button id="themePurpleBtn" class="purple" type="button">紫款</button>
+            <button id="flipSideBtn" type="button">檢視背面電路紋理</button>
+          </div>
+
+          <div class="qr-box">
+            <img id="qrImg" alt="個人拍貼下載 QR Code" />
+            <div id="qrStatus" class="qr-status">準備生成個人下載碼...</div>
+          </div>
+
+          <div class="btn-group">
+            <button id="downloadLocalBtn" type="button">本機下載 PNG</button>
+            <button id="retryUploadBtn" type="button">重新生成 QR</button>
+            <button id="boothResetBtn" class="primary" type="button">重新體驗 (R)</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="bottombar">
+    <div class="btn-group">
+      <button id="startBtn" class="primary" type="button">開始體驗</button>
+      <button id="resetBtn" type="button">重設 (R)</button>
+      <button id="toggleSkelBtn" type="button">隱藏骨架</button>
+    </div>
+
+    <div class="btn-group">
+      <label class="toggle">
+        <input id="previewTipToggle" type="checkbox" />
+        預覽機器人知識過場
+      </label>
+      <button id="previewBoothBtn" type="button">預覽拍貼</button>
+      <button id="prevBtn" type="button">← 上一關</button>
+      <button id="nextBtn" type="button">下一關 →</button>
+    </div>
+  </div>
+
+  <script type="module">
+    import { SensorClient } from "./js/ws_client.js";
+    import { WebSensor } from "./js/web_sensor.js";
+    import { SilhouetteRenderer } from "./js/renderer.js";
+    import { GameFlow } from "./js/game.js";
+    import { PhotoBooth } from "./js/photobooth.js";
+
+    const canvas = document.getElementById("stage");
+    const ctx = canvas.getContext("2d");
+
+    const coverOverlay = document.getElementById("coverOverlay");
+    const modeWebBtn = document.getElementById("modeWebBtn");
+    const modeWsBtn = document.getElementById("modeWsBtn");
+    const wsStatus = document.getElementById("wsStatus");
+    const stageTitle = document.getElementById("stageTitle");
+    const stageInst = document.getElementById("stageInst");
+    const statusText = document.getElementById("statusText");
+    const progressPct = document.getElementById("progressPct");
+    const progressFill = document.getElementById("progressFill");
+
+    const tipModal = document.getElementById("tipModal");
+    const tipTitle = document.getElementById("tipTitle");
+    const tipMuscle = document.getElementById("tipMuscle");
+    const tipContent = document.getElementById("tipContent");
+    const previewTipToggle = document.getElementById("previewTipToggle");
+    const continueNextBtn = document.getElementById("continueNextBtn");
+
+    const boothModal = document.getElementById("boothModal");
+    const boothCanvas = document.getElementById("boothCanvas");
+    const flipSideBtn = document.getElementById("flipSideBtn");
+    const qrImg = document.getElementById("qrImg");
+    const qrStatus = document.getElementById("qrStatus");
+
+    const client = new SensorClient("ws://127.0.0.1:8765");
+    const webSensor = new WebSensor();
+    const renderer = new SilhouetteRenderer(canvas);
+    const booth = new PhotoBooth();
+    let sensorMode = "ws"; // "ws" | "web"
+
+    const game = new GameFlow({
+      onCapture: (slotIndex) => {
+        booth.capture(slotIndex, canvas);
+      },
+      onComplete: () => {
+        openPhotoBooth();
+      }
+    });
+    client.connect();
+
+    // === 感測模式切換 ===
+    modeWebBtn.addEventListener("click", async () => {
+      sensorMode = "web";
+      modeWebBtn.classList.add("primary");
+      modeWsBtn.classList.remove("primary");
+      await webSensor.start();
+    });
+
+    modeWsBtn.addEventListener("click", () => {
+      webSensor.stop();
+      sensorMode = "ws";
+      modeWsBtn.classList.add("primary");
+      modeWebBtn.classList.remove("primary");
+    });
+
+    // === 封面頁按鈕 ===
+    function enterFromCover(mode) {
+      coverOverlay.classList.add("hidden");
+      if (mode === "web") {
+        modeWebBtn.click();
+      } else {
+        modeWsBtn.click();
+      }
+    }
+
+    document.getElementById("coverWsBtn").addEventListener("click", () => {
+      enterFromCover("ws");
+    });
+
+    document.getElementById("coverWebBtn").addEventListener("click", () => {
+      enterFromCover("web");
+    });
+
+    async function refreshBoothAndUpload() {
+      booth.renderCard(boothCanvas, game.totalElapsed);
+      flipSideBtn.textContent = booth.side === "front" ? "檢視背面電路紋理" : "回到正面三格拍貼";
+
+      qrImg.style.display = "none";
+      qrStatus.textContent = "正在上傳拍貼並生成個人 QR Code...";
+
+      const res = await booth.uploadFrontAndGetUrl(game.totalElapsed);
+      if (res.ok) {
+        qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(res.url)}`;
+        qrImg.style.display = "block";
+        qrStatus.textContent = "請用手機相機掃描下載，分享你的覺醒打卡！";
+      } else {
+        qrStatus.textContent = res.reason;
+      }
+    }
+
+    function openPhotoBooth() {
+      booth.side = "front";
+      boothModal.classList.add("show");
+      refreshBoothAndUpload();
+    }
+
+    function closeAllModalsAndReset() {
+      previewTipToggle.checked = false;
+      boothModal.classList.remove("show");
+      booth.reset();
+      game.reset();
+    }
+
+    // === 控制列按鈕 ===
+    document.getElementById("startBtn").addEventListener("click", () => {
+      previewTipToggle.checked = false;
+      boothModal.classList.remove("show");
+      booth.reset();
+      game.start();
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", closeAllModalsAndReset);
+    document.getElementById("boothResetBtn").addEventListener("click", closeAllModalsAndReset);
+
+    const toggleSkelBtn = document.getElementById("toggleSkelBtn");
+    toggleSkelBtn.addEventListener("click", () => {
+      renderer.showSkeleton = !renderer.showSkeleton;
+      toggleSkelBtn.textContent = renderer.showSkeleton ? "隱藏骨架" : "顯示骨架";
+    });
+
+    previewTipToggle.addEventListener("change", (e) => {
+      game.setTipPreview(e.target.checked);
+    });
+
+    document.getElementById("previewBoothBtn").addEventListener("click", () => {
+      game.finishToPhotoBooth();
+    });
+
+    document.getElementById("prevBtn").addEventListener("click", () => {
+      boothModal.classList.remove("show");
+      game.prevStage();
+    });
+
+    document.getElementById("nextBtn").addEventListener("click", () => {
+      game.nextStage();
+    });
+
+    document.getElementById("returnStageBtn").addEventListener("click", () => {
+      previewTipToggle.checked = false;
+      game.setTipPreview(false);
+    });
+
+    continueNextBtn.addEventListener("click", () => {
+      previewTipToggle.checked = false;
+      game.closeTipAndContinue();
+    });
+
+    // === Photo Booth 按鈕 ===
+    document.getElementById("themeGreenBtn").addEventListener("click", () => {
+      booth.theme = "green";
+      booth.side = "front";
+      refreshBoothAndUpload();
+    });
+
+    document.getElementById("themePurpleBtn").addEventListener("click", () => {
+      booth.theme = "purple";
+      booth.side = "front";
+      refreshBoothAndUpload();
+    });
+
+    flipSideBtn.addEventListener("click", () => {
+      booth.side = booth.side === "front" ? "back" : "front";
+      booth.renderCard(boothCanvas, game.totalElapsed);
+      flipSideBtn.textContent = booth.side === "front" ? "檢視背面電路紋理" : "回到正面三格拍貼";
+    });
+
+    document.getElementById("downloadLocalBtn").addEventListener("click", () => {
+      booth.downloadLocal(game.totalElapsed);
+    });
+
+    document.getElementById("retryUploadBtn").addEventListener("click", () => {
+      booth.uploadedUrls[booth.theme] = null;
+      refreshBoothAndUpload();
+    });
+
+    // 鍵盤導播快捷鍵
+    window.addEventListener("keydown", (e) => {
+      if (!coverOverlay.classList.contains("hidden")) {
+        if (e.key === "Enter") {
+          enterFromCover("ws");
+        }
+        return;
+      }
+
+      if (e.code === "Space") {
+        e.preventDefault();
+        if (game.phase === "TIP") {
+          previewTipToggle.checked = false;
+          game.closeTipAndContinue();
+        } else if (game.phase !== "DONE") {
+          game.nextStage();
+        }
+      } else if (e.code === "ArrowRight") {
+        if (game.phase !== "DONE") game.nextStage();
+      } else if (e.code === "ArrowLeft") {
+        boothModal.classList.remove("show");
+        game.prevStage();
+      } else if (e.key === "r" || e.key === "R") {
+        closeAllModalsAndReset();
+      }
+    });
+
+    // === 主迴圈 ===
+    let lastNow = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastNow) / 1000);
+      lastNow = now;
+
+      const data = sensorMode === "web" ? webSensor.latest : client.latest;
+      const coverHidden = coverOverlay.classList.contains("hidden");
+      game.update(dt, data, coverHidden);
+      renderer.render(data, now * 0.001);
+
+      if (game.phase === "SCANNING") {
+        const scanY = canvas.height * (1 - game.progress / 100);
+        ctx.fillStyle = "rgba(139, 255, 77, 0.85)";
+        ctx.fillRect(0, scanY, canvas.width, 6);
+      }
+
+      if (game.punchFlash > 0) {
+        ctx.fillStyle = `rgba(255, 82, 229, ${(game.punchFlash * 0.25).toFixed(2)})`;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      }
+
+      if (sensorMode === "web") {
+        const stateText = webSensor.connected
+          ? `瀏覽器鏡頭 | FPS: ${webSensor.fps}`
+          : webSensor.statusMsg;
+        wsStatus.textContent = `${stateText} | TIME: ${game.totalElapsed.toFixed(1)}s`;
+      } else {
+        wsStatus.textContent =
+          `WS: ${client.connected ? "已連線" : "未偵測到展場主機"} | FPS: ${client.fps} | TIME: ${game.totalElapsed.toFixed(1)}s`;
+      }
+
+      const stage = game.currentStage();
+      if (game.phase === "IDLE") {
+        stageTitle.textContent = "SLEEP MODE // 系統休眠中";
+        stageInst.textContent = "請站到鏡頭前，雙手向兩側張開超過肩膀 1.5 秒自動開始";
+      } else if (game.phase === "SCANNING") {
+        stageTitle.textContent = "SCANNING // 建立數位殘影";
+        stageInst.textContent = "請站立於鏡頭中央，系統正在掃描你的身體輪廓";
+      } else if (game.phase === "DONE") {
+        stageTitle.textContent = "PROTOCOL COMPLETE // 喚醒成功";
+        stageInst.textContent = "請掃描畫面上的 QR Code 下載你的三格拍貼";
+      } else {
+        stageTitle.textContent = `第 ${stage.id} 關：${stage.title} (${stage.code})`;
+        stageInst.textContent = stage.instruction;
+      }
+
+      statusText.textContent = game.statusText;
+      progressPct.textContent = `${game.progress}%`;
+      progressFill.style.width = `${game.progress}%`;
+
+      if (game.phase === "TIP") {
+        tipTitle.textContent = `第 ${stage.id} 關完成 // ${stage.title}`;
+        tipMuscle.textContent = `目標喚醒肌群：${stage.targetMuscles}`;
+        tipContent.textContent = stage.tip;
+
+        const isLast = game.stageIdx === 4;
+        if (game.tipPreviewMode) {
+          continueNextBtn.textContent = isLast ? "前往通關拍貼 (Space)" : "繼續下一關 (Space)";
+        } else {
+          const sec = Math.ceil(game.tipCountdown);
+          continueNextBtn.textContent = isLast
+            ? `前往通關拍貼 (${sec}s)`
+            : `自動進入下一關 (${sec}s)`;
+        }
+        tipModal.classList.add("show");
+      } else {
+        tipModal.classList.remove("show");
+      }
+
+      requestAnimationFrame(loop);
+    }
+
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
