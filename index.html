@@ -326,13 +326,11 @@
           <h2>03 / PHOTO BOOTH // 通關紀念</h2>
           <p>可直接拖曳卡片 3D 翻轉欣賞雷射銀箔與電路流光（證件卡右側剪影也可拖曳轉身），並掃描 QR Code 下載紀念圖。</p>
 
-          <!-- 切換拍貼 / 證件卡 -->
           <div class="btn-group">
             <button id="tabPolaroidBtn" class="primary" type="button">三格拍立得</button>
             <button id="tabIdCardBtn" type="button">特務證件卡</button>
           </div>
 
-          <!-- 控制隊友元件翻面與自動展示 -->
           <div class="btn-group">
             <button id="flipCardBtn" type="button">翻轉正反面</button>
             <button id="toggleAutoBtn" class="primary" type="button">自動旋轉：開</button>
@@ -376,9 +374,9 @@
     import { WebSensor } from "./js/web_sensor.js";
     import { SilhouetteRenderer } from "./js/renderer.js";
     import { StageBackground } from "./js/stage_bg.js";
+    import { Stage2Items } from "./js/stage2_items.js";
     import { GameFlow } from "./js/game.js";
     import { PhotoBooth } from "./js/photobooth.js";
-    import { Stage2Items } from "./js/stage2_items.js";
 
     const canvas = document.getElementById("stage");
     const ctx = canvas.getContext("2d");
@@ -414,10 +412,11 @@
     const webSensor = new WebSensor();
     const renderer = new SilhouetteRenderer(canvas);
     const stageBg = new StageBackground(canvas.width, canvas.height);
-    const booth = new PhotoBooth();
     const stage2Items = new Stage2Items();
+    const booth = new PhotoBooth();
     let sensorMode = "ws";
     let latestSensorData = null;
+    let lastActiveStageId = -1;
 
     const game = new GameFlow({
       onCapture: (slotIndex) => booth.capture(slotIndex, canvas, latestSensorData),
@@ -495,8 +494,10 @@
       previewTipToggle.checked = false;
       boothModal.classList.remove("show");
       renderer.resetEffects();
+      stage2Items.reset();
       booth.reset();
       game.reset();
+      lastActiveStageId = -1;
     }
 
     // === Photo Booth 按鈕 ===
@@ -537,8 +538,10 @@
       previewTipToggle.checked = false;
       boothModal.classList.remove("show");
       renderer.resetEffects();
+      stage2Items.reset();
       booth.reset();
       game.start();
+      lastActiveStageId = -1;
     });
     document.getElementById("resetBtn").addEventListener("click", closeAllModalsAndReset);
     document.getElementById("boothResetBtn").addEventListener("click", closeAllModalsAndReset);
@@ -605,13 +608,61 @@
       const curStageId = (game.phase === "STAGE" || game.phase === "TIP")
         ? game.currentStage().id
         : null;
-      const bgCanvas = curStageId ? stageBg.getCanvas(curStageId, timeSec) : null;
+
+      // 剛進入第 2 關時自動重設道具狀態
+      if (game.phase === "STAGE" && curStageId === 2 && lastActiveStageId !== 2) {
+        stage2Items.reset();
+      }
+      lastActiveStageId = game.phase === "STAGE" ? curStageId : -1;
+
+      // 第 3 關通關時計算電梯開門進度 (0 -> 1)
+      const doorOpen = (curStageId === 3 && game.phase === "TIP")
+        ? Math.min(1, game.phaseTimer / 1.0)
+        : 0;
+      const bgCanvas = curStageId ? stageBg.getCanvas(curStageId, timeSec, { doorOpen }) : null;
 
       renderer.render(data, timeSec, bgCanvas);
-      const isStage2 = game.phase === "STAGE" && game.currentStage().id === 2;
+
+      // 第 2 關道具收集（雙手同時碰觸散開並推進進度）
+      const isStage2 = game.phase === "STAGE" && curStageId === 2;
       const itemEval = stage2Items.update(dt, data?.joints, canvas.width, canvas.height, isStage2);
+      if (itemEval.burst) {
+        game.judge.addStage2Collect();
+        game.punchFlash = 0.85;
+      }
       if (isStage2 || stage2Items.shards.length > 0) {
-      stage2Items.render(ctx, timeSec, itemEval);
+        stage2Items.render(ctx, timeSec, itemEval);
+      }
+
+      // 第 4 關 4 拍密碼槽 HUD
+      if (game.phase === "STAGE" && curStageId === 4) {
+        const icons = ["◀", "▶", "◀▶", "▲"];
+        const codes = ["G", "E", "T", "!"];
+        const step = game.judge.passStep || 0;
+        const boxW = 130, boxH = 110, gap = 28;
+        const startX = (canvas.width - (boxW * 4 + gap * 3)) * 0.5;
+        const y = 150;
+
+        ctx.save();
+        for (let i = 0; i < 4; i++) {
+          const x = startX + i * (boxW + gap);
+          const done = i < step;
+          const active = i === step;
+          const pulse = active ? 0.65 + 0.35 * Math.sin(timeSec * 10) : 1;
+
+          ctx.fillStyle = done ? "rgba(216, 255, 2, 0.22)" : "rgba(4, 14, 9, 0.82)";
+          ctx.strokeStyle = done ? "#D8FF02" : (active ? `rgba(255, 82, 229, ${pulse})` : "rgba(106, 255, 155, 0.3)");
+          ctx.lineWidth = active ? 5 : 2;
+          ctx.fillRect(x, y, boxW, boxH);
+          ctx.strokeRect(x, y, boxW, boxH);
+
+          ctx.fillStyle = done ? "#D8FF02" : (active ? "#ffffff" : "rgba(106, 255, 155, 0.45)");
+          ctx.font = "bold 46px monospace";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(done ? codes[i] : icons[i], x + boxW * 0.5, y + boxH * 0.5);
+        }
+        ctx.restore();
       }
 
       if (game.phase === "SCANNING") {
@@ -660,7 +711,7 @@
         tipContent.textContent = stage.tip;
 
         const isLast = game.stageIdx === 4;
-        const modalDelay = isLast ? 1.6 : 0.45;
+        const modalDelay = isLast ? 1.6 : (stage.id === 3 ? 1.2 : 0.45);
         if (game.tipPreviewMode) {
           continueNextBtn.textContent = isLast ? "前往通關拍貼 (Space)" : "繼續下一關 (Space)";
           tipModal.classList.add("show");

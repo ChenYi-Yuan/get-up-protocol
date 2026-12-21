@@ -14,7 +14,7 @@ export const STAGES = [
     id: 2,
     code: "02 // LOCATE",
     title: "尋找道具",
-    instruction: "雙手向斜上方大張開（Y 字型），打開胸腔與肩關節",
+    instruction: "雙手向兩側伸展，同時碰觸硬幣與鑰匙收集 3 組道具",
     targetMuscles: "菱形肌 / 前鋸肌",
     duration: 15,
     tip: "取得解密道具！向上開展能讓緊繃的肩頸放鬆打開，讓呼吸更順暢。"
@@ -32,7 +32,7 @@ export const STAGES = [
     id: 4,
     code: "04 // DECRYPT",
     title: "密碼解鎖",
-    instruction: "雙臂向兩側大幅度伸展後，再向前合掌（重複 4 次）",
+    instruction: "依照畫面 4 拍密碼指示：左送 → 右送 → 雙手大開 → 雙手高舉",
     targetMuscles: "胸大肌與肩胛內收",
     duration: 15,
     tip: "密碼驗證通過！開胸與內收能喚醒前側肌群，立刻把久坐縮著的身體推回舒展狀態。"

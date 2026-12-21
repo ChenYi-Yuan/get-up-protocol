@@ -16,7 +16,6 @@ const sstep = (a, b, x) => {
 };
 const shade = (I) => RAMP[Math.min(RAMP.length - 1, Math.floor(clamp(I, 0, 1) * RAMP.length))];
 
-// 中央剪影區與上下 HUD 區自動壓暗，讓人物剪影保持主角
 function uiMask(u, v) {
   let m = 1;
   const cx = Math.abs(u - 0.5);
@@ -56,22 +55,22 @@ export class StageBackground {
 
   /**
    * 取得當前關卡的背景離屏 canvas（內建 20 FPS 節流快取）
+   * opts.doorOpen: 第 3 關電梯門開啟進度 (0 = 緊閉, 1 = 全開)
    */
-  getCanvas(stageId, timeSec) {
+  getCanvas(stageId, timeSec, opts = {}) {
     const cellFn = this._scenes[stageId];
     if (!cellFn) return null;
 
     const nowMs = performance.now();
-    // 切換關卡立即重繪；同關卡每 50ms (20 FPS) 重繪一次
     if (stageId !== this._lastStageId || nowMs - this._lastDrawMs >= 50) {
       this._lastStageId = stageId;
       this._lastDrawMs = nowMs;
-      this._draw(cellFn, timeSec % LOOP);
+      this._draw(cellFn, timeSec % LOOP, opts);
     }
     return this.canvas;
   }
 
-  _draw(cellFn, t) {
+  _draw(cellFn, t, opts) {
     const { ctx: g, W, H, COLS, ROWS, CW, CH, FONT } = this;
     g.fillStyle = BG;
     g.fillRect(0, 0, W, H);
@@ -82,14 +81,14 @@ export class StageBackground {
     for (let y = 0; y < ROWS; y++) {
       const v = y / ROWS;
       for (let x = 0; x < COLS; x++) {
-        const res = cellFn(x, y, t);
+        const res = cellFn(x, y, t, opts);
         if (!res || res[0] === " ") continue;
-        const [c, I, col] = res;
-        const m = uiMask(x / COLS, v);
+        const [c, I, col, forceBright] = res;
+        const m = forceBright ? 1 : uiMask(x / COLS, v);
         const effI = I * m;
         if (effI < 0.03) continue;
 
-        const k = col && m > 0.68 ? col : shade(effI * 0.95);
+        const k = col && (forceBright || m > 0.68) ? col : shade(effI * 0.95);
         let b = buckets.get(k);
         if (!b) buckets.set(k, (b = []));
         b.push(c, x * CW, y * CH);
@@ -330,7 +329,7 @@ export class StageBackground {
     };
   }
 
-  /* ================= LV.03 開啟機關 ================= */
+  /* ================= LV.03 開啟機關（支援通關後電梯門打開） ================= */
   _createLV03() {
     const { COLS, ROWS, AX } = this;
     const GY = Math.round(ROWS * 0.86);
@@ -358,7 +357,7 @@ export class StageBackground {
       return [":", 0.2, null];
     };
 
-    return (x, y, t) => {
+    return (x, y, t, opts = {}) => {
       let o = null;
       const px = x % 20, py = y % 8;
       if (px === 0 || py === 0) o = [px === 0 && py === 0 ? "+" : px === 0 ? "|" : "-", 0.3, null];
@@ -399,18 +398,48 @@ export class StageBackground {
         if (Math.abs(x - pxx) <= 2 && y === cyl + ext + 1) o = ["=", 0.9, HI[0]];
       }
 
+      // === 中央電梯門（支援 doorOpen: 0 → 1 往兩側滑開） ===
       if (x >= DX0 && x <= DX1 && y >= DY0 && y < DY1) {
-        const lx = x - DX0, ly = y - DY0, mid = Math.round((DX0 + DX1) / 2);
-        if (x === DX0 || x === DX1) o = ["#", 0.75, null];
-        else if (y === DY0) o = ["=", 0.85, null];
-        else if (x === mid) o = ["|", 0.9, HI[0]];
-        else {
-          o = [(lx + ly) % 6 < 3 !== x > mid ? "/" : "\\", 0.24, null];
-          if (ly % 7 === 3 && (x === DX0 + 2 || x === DX1 - 2)) o = ["@", 0.6, null];
-        }
-        if (Math.abs(x - mid) === 2 && ly % 4 === 2) {
-          const k = Math.floor((DY1 - y) / 4), n = Math.floor((DY1 - DY0) / 4);
-          o = fr(t / LOOP) * (n + 3) > k ? ["#", 1, HI[1]] : ["#", 0.35, null];
+        const ly = y - DY0;
+        const mid = Math.round((DX0 + DX1) / 2);
+        const halfW = mid - DX0 - 1;
+        const doorOpen = clamp(opts.doorOpen || 0, 0, 1);
+        const slide = Math.round(doorOpen * halfW);
+        const leftEdge = mid - slide;
+        const rightEdge = mid + slide;
+
+        if (x === DX0 || x === DX1) {
+          o = ["#", 0.85, doorOpen > 0.05 ? HI[0] : null];
+        } else if (y === DY0) {
+          o = ["=", 0.9, doorOpen > 0.05 ? HI[1] : null];
+        } else if (doorOpen > 0.02 && x > leftEdge && x < rightEdge) {
+          // 門縫打開後的通道光芒
+          const distFromMid = Math.abs(x - mid) / Math.max(1, slide);
+          const beam = 1 - distFromMid * 0.7;
+          if (y === DY0 + 2 && Math.abs(x - mid) <= 4) {
+            o = ["OPEN_GATE"[x - mid + 4] || " ", 1, HI[2], true];
+          } else if (distFromMid < 0.25) {
+            o = [":", 0.95, HI[2], true];
+          } else if (distFromMid < 0.65) {
+            o = ["|", 0.75 * beam, HI[1], true];
+          } else {
+            o = [".", 0.55 * beam, HI[0], true];
+          }
+        } else if (x === leftEdge || x === rightEdge) {
+          // 門片內緣高亮邊框
+          o = ["|", 1, HI[1], doorOpen > 0.02];
+        } else {
+          // 左右兩扇滑動中的門片本體
+          const isRight = x > mid;
+          const panelX = isRight ? x - slide : x + slide;
+          const lx = panelX - DX0;
+          o = [(lx + ly) % 6 < 3 !== isRight ? "/" : "\\", 0.26, null];
+          if (ly % 7 === 3 && (panelX === DX0 + 2 || panelX === DX1 - 2)) o = ["@", 0.6, null];
+          if (Math.abs(panelX - mid) === 2 && ly % 4 === 2) {
+            const k = Math.floor((DY1 - y) / 4), n = Math.floor((DY1 - DY0) / 4);
+            const lit = doorOpen > 0.02 || fr(t / LOOP) * (n + 3) > k;
+            o = lit ? ["#", 1, HI[1]] : ["#", 0.35, null];
+          }
         }
       }
 

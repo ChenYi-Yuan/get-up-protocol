@@ -1,6 +1,14 @@
-// 第二關「尋找道具」：左右硬幣與鑰匙，雙手同時碰到就散開成條紋碎片
+// 第二關「尋找道具」：左右硬幣與鑰匙，雙手同時碰到就散開，收滿 3 組過關
 
 const PALETTE = ["#D8FF02", "#6aff9b", "#8bff4d", "#ff52e5", "#a98bff"];
+const TARGET_SETS = 3;
+
+// 3 波道具出現位置（引導體驗者做 Y 字斜上 → 大字展開 → 高舉伸展）
+const WAVES = [
+  { lx: 0.24, ly: 0.34, rx: 0.76, ry: 0.34 },
+  { lx: 0.20, ly: 0.46, rx: 0.80, ry: 0.46 },
+  { lx: 0.28, ly: 0.26, rx: 0.72, ry: 0.26 }
+];
 
 function loadImage(src) {
   const img = new Image();
@@ -12,24 +20,19 @@ export class Stage2Items {
   constructor() {
     this.coinImg = loadImage("./assets/item_coin.png");
     this.keyImg = loadImage("./assets/item_key.png");
-
-    this.items = [
-      { id: "coin", side: "left",  nx: 0.24, ny: 0.44, radius: 0.11, active: true, scatterTimer: 0 },
-      { id: "key",  side: "right", nx: 0.76, ny: 0.44, radius: 0.11, active: true, scatterTimer: 0 }
-    ];
-    this.shards = [];
-    this.comboCooldown = 0;
-    this.burstCount = 0;
+    this.targetSets = TARGET_SETS;
+    this.reset();
   }
 
   reset() {
-    for (const it of this.items) {
-      it.active = true;
-      it.scatterTimer = 0;
-    }
+    this.burstCount = 0;
     this.shards = [];
     this.comboCooldown = 0;
-    this.burstCount = 0;
+    const w0 = WAVES[0];
+    this.items = [
+      { id: "coin", side: "left",  nx: w0.lx, ny: w0.ly, active: true, scatterTimer: 0 },
+      { id: "key",  side: "right", nx: w0.rx, ny: w0.ry, active: true, scatterTimer: 0 }
+    ];
   }
 
   _getStageRect(w, h) {
@@ -43,13 +46,9 @@ export class Stage2Items {
     return { ox: (w - drawW) * 0.5, oy: (h - drawH) * 0.5, dw: drawW, dh: drawH };
   }
 
-  /**
-   * 評估雙手是否同時碰到左右道具；若是，兩個同時散開並回傳 burst: true
-   */
   update(dt, joints, canvasW, canvasH, isStage2Active) {
     this.comboCooldown = Math.max(0, this.comboCooldown - dt);
 
-    // 更新散開碎片
     for (let i = this.shards.length - 1; i >= 0; i--) {
       const s = this.shards[i];
       s.x += s.vx * dt;
@@ -60,13 +59,18 @@ export class Stage2Items {
       if (s.life <= 0) this.shards.splice(i, 1);
     }
 
-    // 道具散開後短暫重生，支援第二關多次收集（5~8 秒節奏）
-    for (const it of this.items) {
-      if (!it.active) {
-        it.scatterTimer += dt;
-        if (it.scatterTimer >= 1.1) {
-          it.active = true;
-          it.scatterTimer = 0;
+    // 未收滿 3 組前，散開 0.8 秒後在新位置重生下一組
+    if (this.burstCount < this.targetSets) {
+      const wave = WAVES[this.burstCount % WAVES.length];
+      for (const it of this.items) {
+        if (!it.active) {
+          it.scatterTimer += dt;
+          if (it.scatterTimer >= 0.8) {
+            it.active = true;
+            it.scatterTimer = 0;
+            it.nx = it.side === "left" ? wave.lx : wave.rx;
+            it.ny = it.side === "left" ? wave.ly : wave.ry;
+          }
         }
       }
     }
@@ -78,8 +82,6 @@ export class Stage2Items {
     const rect = this._getStageRect(canvasW, canvasH);
     const leftItem = this.items[0];
     const rightItem = this.items[1];
-
-    // 注意：若感測座標為鏡像或一般正規化座標，兩側同時命中以各自最近手腕判定最不容易卡關
     const wrists = [joints.l_wrist, joints.r_wrist];
     const hitRadius = 0.14;
 
@@ -87,8 +89,8 @@ export class Stage2Items {
     const nearRight = wrists.some((w) => Math.hypot(w[0] - rightItem.nx, w[1] - rightItem.ny) <= hitRadius);
 
     if (nearLeft && nearRight && this.comboCooldown <= 0 && leftItem.active && rightItem.active) {
-      this.comboCooldown = 0.65;
-      this.burstCount += 1;
+      this.comboCooldown = 0.55;
+      this.burstCount = Math.min(this.targetSets, this.burstCount + 1);
 
       for (const it of this.items) {
         it.active = false;
@@ -139,7 +141,6 @@ export class Stage2Items {
       const drawH = it.id === "coin" ? 165 : 120;
 
       ctx.save();
-      // 感應光圈提示雙手碰觸區
       ctx.strokeStyle = isHit ? "#D8FF02" : "rgba(106, 255, 155, 0.35)";
       ctx.lineWidth = isHit ? 4 : 2;
       ctx.setLineDash([8, 6]);
@@ -149,7 +150,6 @@ export class Stage2Items {
       ctx.setLineDash([]);
 
       if (img.complete && img.naturalWidth > 0) {
-        // 用 lighten/screen 讓白底素材融入暗色舞台，只留亮綠條紋
         ctx.globalCompositeOperation = "screen";
         ctx.globalAlpha = isHit ? 1.0 : 0.9;
         ctx.drawImage(img, cx - drawW * 0.5, cy + bob - drawH * 0.5, drawW, drawH);
@@ -157,7 +157,6 @@ export class Stage2Items {
       ctx.restore();
     }
 
-    // 繪製散開的條紋碎片
     for (const s of this.shards) {
       ctx.save();
       ctx.globalAlpha = Math.max(0, s.life);
