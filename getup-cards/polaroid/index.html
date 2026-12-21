@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>拍立得翻轉預覽</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&family=Space+Mono:wght@400;700&family=Space+Grotesk:wght@700&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 展後收尾的一張紀錄，乾淨、克制，讓剪影自己發光
+   IDEA: 一條直式底片，用雷射銀箔紙印成，三格是動作捕捉紀錄
+   PICTURE: 可拖曳左右翻轉的拍立得，銀箔隨角度流動虹彩
+   COLOUR and TYPE: 黑底舞台、銀箔紙、螢光綠剪影、電光紫 HUD；Space Mono + Noto Sans TC
+   LAYOUT: 中央舞台放卡片，下方一排操作；窄螢幕直接縮小卡片 */
+:root{color-scheme:light;--bg:#ebebe8;--ink:#1a1a22;--mute:#62626e;--g:#C8FF00;--p:#9B4DFF;--line:#cfcfd6}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+header{padding:24px max(4vw,16px) 0}
+h1{margin:0;font-size:clamp(26px,3.4vw,36px);line-height:1.1;font-weight:900}
+.sub{margin:6px 0 0;color:var(--mute);font-size:14px}
+.stage{display:flex;justify-content:center;align-items:center;padding:28px 16px 8px;perspective:1600px;min-height:min(80vh,860px);user-select:none;-webkit-user-select:none;touch-action:pan-y}
+.card{--w:min(25vh,270px,30vw);width:var(--w);height:calc(var(--w)*3.4426);position:relative;transform-style:preserve-3d;cursor:grab;will-change:transform}
+.card:active{cursor:grabbing}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden;box-shadow:0 24px 50px #0004}
+.back{transform:rotateY(180deg)}
+/* 雷射銀箔：高對比金屬漸層 + 隨角度流動的虹彩條 + 細皺紋 + 掃過的高光 */
+.foil{position:absolute;inset:0;background:linear-gradient(100deg,#5d646e 0%,#eef1f5 10%,#9aa1ab 20%,#fff 31%,#7a818b 44%,#d9dde3 56%,#8c939d 68%,#f6f8fa 80%,#6a717b 92%,#c8cdd4 100%);background-size:260% 100%;background-position:calc(50% + var(--h) * 1.6%) 0}
+.rainbow{position:absolute;inset:0;background:linear-gradient(90deg,#0000 0%,#59d6ff 7%,#a98bff 12%,#0000 19%,#0000 36%,#ff8ccf 42%,#ffe27a 47%,#79ffc2 52%,#0000 59%,#0000 74%,#62cfff 80%,#c495ff 85%,#0000 92%);background-size:220% 100%;background-position:calc(50% - var(--h) * 2.2%) 0;mix-blend-mode:color;opacity:var(--holo)}
+.flow{position:absolute;inset:-35%;filter:url(#warp)}
+.matte{position:absolute;inset:0;background:#e4e6ea;opacity:.15}
+.crumple{position:absolute;inset:0;background:#000;filter:url(#crumple);mix-blend-mode:screen;opacity:.45}
+.streak{position:absolute;inset:0;background:repeating-linear-gradient(90deg,#ffffff1f 0 1px,#0000 1px 6px,#00000014 6px 7px,#0000 7px 11px);mix-blend-mode:overlay}
+.crinkle{position:absolute;inset:0;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");mix-blend-mode:overlay;opacity:.3}
+.spec{position:absolute;inset:0;background:linear-gradient(100deg,#fff0 42%,#ffffffee 50%,#fff0 58%);background-size:300% 100%;background-position:calc(50% + var(--h) * 3%) 0;mix-blend-mode:screen;opacity:.85}
+.art{position:absolute;inset:0;width:100%;height:100%;display:block}
+.ftx{position:absolute;white-space:nowrap;color:#F2F2EE;font-family:"Cubic 11";font-weight:700;line-height:1.1667;transform-origin:0 0;pointer-events:none}
+.slot{position:absolute;background:#D8FF02}
+.slot canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.stock{position:absolute;inset:0;background:#0d0d14;background-image:radial-gradient(#ffffff08 .7px,#0000 1px);background-size:4px 4px}
+.content{position:absolute;inset:0;display:flex;flex-direction:column;padding:7% 8% 6%;gap:3.2%;color:#ECECF4}
+.foiltx{background:linear-gradient(100deg,#d8dde4 0%,#8ff4ff calc(var(--fx)*1% - 20%),#e7b8ff calc(var(--fx)*1%),#fff1a8 calc(var(--fx)*1% + 15%),#d8dde4 calc(var(--fx)*1% + 35%));-webkit-background-clip:text;background-clip:text;color:transparent}
+.foilbg{background-color:#c9ced6}
+.frame{outline:1px solid #2a2a3a}
+.hd{display:flex;justify-content:space-between;align-items:flex-start}
+.ttl{font:900 calc(var(--w)*.075)/1.05 "Noto Sans TC",sans-serif}
+.ttl small{display:block;font:700 calc(var(--w)*.036)/1.2 "Space Mono",monospace;letter-spacing:.04em;margin-top:3px}
+.rec{font:700 calc(var(--w)*.032)/1.3 "Space Mono",monospace;text-align:right;color:#9B4DFF}
+.frame{position:relative;flex:1;background:#06060c;overflow:hidden}
+.frame canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.ft{display:flex;justify-content:space-between;align-items:flex-end;gap:8px}
+.st{font:700 calc(var(--w)*.04)/1.2 "Space Mono",monospace;color:#C8FF00}
+.st span{display:block;font-weight:400;font-size:calc(var(--w)*.03);color:#9a9ab3}
+.bar{height:calc(var(--w)*.1);width:42%;-webkit-mask:repeating-linear-gradient(90deg,#000 0 2px,#0000 2px 4px,#000 4px 5px,#0000 5px 8px,#000 8px 11px,#0000 11px 12px);mask:repeating-linear-gradient(90deg,#000 0 2px,#0000 2px 4px,#000 4px 5px,#0000 5px 8px,#000 8px 11px,#0000 11px 12px);background-image:linear-gradient(100deg,#d8dde4,#8ff4ff,#e7b8ff,#fff1a8,#d8dde4);background-size:300% 100%;background-position:calc(var(--fx)*1%) 0}
+.panel{position:absolute;inset:0;overflow:hidden;background:#cfd3d9}
+/* 電路板走線：壓印在銀箔上，光點沿線緩慢流動 */
+.pcb,.pulse{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.pulse{mix-blend-mode:screen}
+.pnote{position:absolute;left:8%;top:6%;font:700 calc(var(--w)*.034)/1.4 "Cubic 11",monospace;color:#0A0A12;mix-blend-mode:multiply}
+@font-face{font-family:"Cubic 11";font-weight:400;src:url("fonts/Cubic_11.ttf")}@font-face{font-family:"Cubic 11";font-weight:700;src:url("fonts/Cubic_11_Bold.ttf")}
+.knock{position:absolute;left:6%;bottom:14.5%;font:700 calc(var(--w)*.40)/.92 "Cubic 11",sans-serif;letter-spacing:0;color:#0d0d14}
+.bkfoot{position:absolute;left:8%;right:8%;bottom:5%;color:#0d0d14;font:700 calc(var(--w)*.03)/1.4 "Cubic 11",monospace}
+.bkfoot b{display:block;font:700 calc(var(--w)*.06)/1.2 "Cubic 11",sans-serif}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;padding:4px 16px 12px}
+button{font:inherit;font-size:15px;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 16px;min-height:44px;cursor:pointer}
+button:hover{border-color:var(--mute)}
+button:focus-visible{outline:2px solid var(--p);outline-offset:2px}
+button.on{background:var(--g);color:#000;border-color:var(--g);font-weight:700}
+.note{text-align:center;color:var(--mute);font-size:13px;margin:0 16px 28px}
+@media(max-width:600px){.card{--w:min(26vh,58vw)}}
+body.embed{background:transparent}
+body.embed header,body.embed .ctl,body.embed .note{display:none!important}
+body.embed .stage{min-height:100vh;padding:0}
+body.embed .card{--w:min(calc(94vh / 3.4426),90vw)}
+</style>
+</head>
+<body>
+<header>
+  <h1>拍立得翻轉預覽</h1>
+  <p class="sub">指令協定・體驗結束時的動作捕捉紀錄。正面為 GET UP PROTOCOL_01 設計稿、背面整面雷射銀箔，上面壓印電路板走線，光點會沿著線路緩慢流動。左右拖曳翻面；滑鼠在卡片旁左右移動，可以看到銀箔上不規則的皺褶反光流動。</p>
+</header>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="warp" x="0" y="0" width="100%" height="100%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.0045 0.011" numOctaves="2" seed="11" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="110" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+  <filter id="crumple" x="0" y="0" width="100%" height="100%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.016 0.028" numOctaves="3" seed="4" result="t"/>
+    <feSpecularLighting in="t" surfaceScale="7" specularConstant="1.15" specularExponent="18" lighting-color="#ffffff" result="s">
+      <fePointLight id="lp" x="100" y="160" z="140"/>
+    </feSpecularLighting>
+    <feComposite in="s" in2="SourceAlpha" operator="in"/>
+  </filter>
+</svg>
+<div class="stage" id="stage">
+  <div class="card" id="card">
+    <div class="face front">
+      <img class="art" src="img/front.jpg" alt="拍立得正面設計，三格照片版位" draggable="false">
+      <div class="ftx" data-k="title1" style="left:9.769%;top:1.789%;font-size:calc(var(--w)*0.05833);--maxw:29.00%">GET UP</div><div class="ftx" data-k="title2" style="left:9.769%;top:3.604%;font-size:calc(var(--w)*0.05833);--maxw:29.00%">PROTOCOL_01</div><div class="ftx" data-k="sub.0" style="left:10.000%;top:6.912%;font-size:calc(var(--w)*0.02222);--maxw:36.00%">KAOHSIUNG  CG ARK</div><div class="ftx" data-k="sub.1" style="left:10.000%;top:7.934%;font-size:calc(var(--w)*0.02222);--maxw:36.00%">TNDA INTERACTIVE</div><div class="ftx" data-k="sub.2" style="left:10.000%;top:8.970%;font-size:calc(var(--w)*0.02222);--maxw:36.00%">LED STRETCH EXHIBITION</div><div class="ftx" data-k="slogan.0" style="left:32.083%;top:93.034%;font-size:calc(var(--w)*0.03333);--maxw:36.00%">SMALL STRETCH</div><div class="ftx" data-k="slogan.1" style="left:32.083%;top:94.365%;font-size:calc(var(--w)*0.03333);--maxw:36.00%">BIG RELEASE</div>
+<div class="slot" style="left:17.083%;top:10.433%;width:77.083%;height:26.216%;clip-path:polygon(0.00% 0.00%,100.00% 0.28%,100.00% 90.77%,86.16% 100.00%,13.19% 100.00%,0.54% 91.04%)"><canvas width="240" height="281" data-i="0"></canvas></div>
+<div class="slot" style="left:17.500%;top:37.714%;width:77.583%;height:26.409%;clip-path:polygon(0.32% 0.27%,86.68% 0.00%,100.00% 10.72%,100.00% 89.64%,85.82% 100.00%,10.20% 100.00%,0.00% 90.38%)"><canvas width="240" height="281" data-i="1"></canvas></div>
+<div class="slot" style="left:18.667%;top:65.067%;width:77.083%;height:26.167%;clip-path:polygon(0.00% 0.19%,89.62% 0.00%,99.14% 9.07%,100.00% 85.01%,68.22% 85.01%,59.57% 93.89%,59.57% 100.00%,0.00% 100.00%)"><canvas width="240" height="281" data-i="2"></canvas></div>
+    </div>
+    <div class="face back">
+      <div class="panel" id="panel"><div class="flow"><div class="foil"></div><div class="rainbow"></div><div class="spec"></div></div><div class="crumple"></div><div class="crinkle"></div><div class="matte"></div><canvas class="pcb" id="pcb"></canvas><canvas class="pulse" id="pulse"></canvas>
+        <div class="pnote" data-k="backNote">MOTION CAPTURE<br>RECORD × 3</div>
+      </div>
+      <div class="knock" data-k="backBig">get<br>up</div>
+      <div class="bkfoot"><b data-k="backName">指令協定</b><span data-k="backFoot">REC 0114-027 · 2027.01.14</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="ctl">
+  <button id="flip">翻面</button>
+  <button id="auto" class="on">自動展示</button>
+  <button id="pose">換一組姿勢</button>
+</div>
+<p class="note">畫面中的剪影是程式隨機產生的示意，正式版會用參加者的去背輪廓縮成像素。編號和日期也是示意。</p>
+
+<script>
+{
+const card=document.getElementById('card');
+const G='#D8FF02',P='#7E4EE7';
+/* ---------- 像素剪影 ---------- */
+const POSES=[
+ {name:'REACH',head:[20,9],neck:[20,15],sh:[[15,17],[25,17]],el:[[12,25],[26,9]],ha:[[11,33],[27,2]],hip:[[17,34],[23,34]],kn:[[16,44],[24,44]],ft:[[15,55],[25,55]]},
+ {name:'SIDE',head:[23,10],neck:[22,16],sh:[[17,18],[27,17]],el:[[14,9],[30,9]],ha:[[18,2],[26,2]],hip:[[17,35],[23,35]],kn:[[14,45],[25,45]],ft:[[11,55],[27,55]]},
+ {name:'OFF-DUTY',head:[20,10],neck:[20,16],sh:[[15,18],[25,18]],el:[[9,12],[31,12]],ha:[[5,4],[35,4]],hip:[[17,35],[23,35]],kn:[[12,45],[28,45]],ft:[[8,55],[32,55]]}
+];
+const low=document.createElement('canvas');low.width=40;low.height=60;const lx=low.getContext('2d',{willReadFrequently:true});
+function jit(p,j){return [p[0]+(Math.random()-.5)*j,p[1]+(Math.random()-.5)*j]}
+function drawFrame(cv,pose,idx){
+  const x=cv.getContext('2d'),W=cv.width,H=cv.height,cell=4,mask=PHOTO_MASKS[idx],lab=Object.assign({tag:`F0${idx+1}/03`,name:pose.name,time:`T+00:${String(8+idx*11).padStart(2,'0')}`},LABELS[idx]||{});
+  lx.clearRect(0,0,40,60);lx.strokeStyle=lx.fillStyle='#fff';lx.lineCap='round';lx.lineJoin='round';
+  const L=(pts,w)=>{lx.lineWidth=w;lx.beginPath();lx.moveTo(...pts[0]);for(const p of pts.slice(1))lx.lineTo(...p);lx.stroke()};
+  const j=k=>jit(k,1.6);
+  for(const s of[0,1]){L([j(pose.sh[s]),j(pose.el[s]),j(pose.ha[s])],3.4);L([j(pose.hip[s]),j(pose.kn[s]),j(pose.ft[s])],4.4)}
+  L([pose.neck,[(pose.hip[0][0]+pose.hip[1][0])/2,pose.hip[0][1]]],9);L([pose.sh[0],pose.sh[1]],4);L([pose.hip[0],pose.hip[1]],5);
+  lx.beginPath();lx.arc(pose.head[0],pose.head[1],4.3,0,7);lx.fill();
+  const d=lx.getImageData(0,0,40,60).data;
+  if(mask)for(let i=0;i<2400;i++)d[i*4+3]=mask[i]?255:0;   // 有剪影圖片時改用圖片
+  x.fillStyle=G;x.fillRect(0,0,W,H);
+  const ox=Math.round((W-40*cell)/2),oy=Math.round((H-60*cell)/2+10);let x0=99,y0=99,x1=0,y1=0;
+  x.shadowBlur=0;x.fillStyle='#242522';
+  for(let r=0;r<60;r++)for(let c=0;c<40;c++)if(d[(r*40+c)*4+3]>110){x.fillRect(ox+c*cell,oy+r*cell,cell,cell);x0=Math.min(x0,c);x1=Math.max(x1,c);y0=Math.min(y0,r);y1=Math.max(y1,r)}
+  x.shadowBlur=0;x.globalAlpha=.3;
+  for(let n=0;n<14;n++){const c=Math.floor(Math.random()*40),r=Math.floor(Math.random()*60);if(d[(r*40+c)*4+3]<50)x.fillRect(ox+c*cell+1,oy+r*cell+1,cell-3,cell-3)}
+  x.globalAlpha=1;
+  // 紫色 HUD：定位框角
+  const bx=ox+x0*cell-8,by=oy+y0*cell-8,bw=(x1-x0+1)*cell+16,bh=(y1-y0+1)*cell+16,k=14;
+  x.strokeStyle=P;x.lineWidth=2.5;x.beginPath();
+  [[bx,by,1,1],[bx+bw,by,-1,1],[bx,by+bh,1,-1],[bx+bw,by+bh,-1,-1]].forEach(([a,b,sx,sy])=>{x.moveTo(a,b+sy*k);x.lineTo(a,b);x.lineTo(a+sx*k,b)});x.stroke();
+  // 掃描軌跡
+  const sy=by+bh*(.3+.4*Math.random());x.globalAlpha=.8;x.fillStyle=P;x.fillRect(0,sy,W,2);x.globalAlpha=.15;x.fillRect(0,sy-14,W,14);x.globalAlpha=1;
+  // 數據標記
+  x.font='700 12px "Cubic 11",monospace';x.fillStyle=P;x.fillText(lab.tag,10,20);
+  x.textAlign='right';x.fillText(lab.name,W-10,20);x.textAlign='left';
+  x.fillStyle='#242522';x.font='12px "Cubic 11",monospace';x.fillText(lab.time,10,H-10);
+}
+let PHOTO_MASKS=[null,null,null],LABELS=[{},{},{}],ORDER=[0,1,2];
+function regen(shuffle=true){const cs=document.querySelectorAll('.slot canvas');if(shuffle)ORDER=[0,1,2].sort(()=>Math.random()-.5);cs.forEach((c,i)=>drawFrame(c,POSES[ORDER[i]],i))}
+/* ---------- 翻轉 ---------- */
+let rot=-18,vel=0,target=null,drag=null,auto=true,autoT=0,last=performance.now();
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let tilt=0,tiltT=0;const lp=document.getElementById('lp'),panel=document.getElementById('panel');
+function apply(){
+  const rd=rot+tilt,rad=rd*Math.PI/180;
+  card.style.transform=`rotateY(${rd}deg) rotateX(${Math.sin(rad*2)*3}deg)`;
+  const rel=(((rd+90)%180)+180)%180-90;
+  card.style.setProperty('--h',(rel*.6).toFixed(2));
+  card.style.setProperty('--fx',(50+rel*.8).toFixed(1));
+  if(lp&&panel){const w=panel.clientWidth,h=panel.clientHeight;lp.setAttribute('x',(w*(.5+rel/70)).toFixed(1));lp.setAttribute('y',(h*(.35-rel/400)).toFixed(1))}
+  card.style.setProperty('--holo',(.55+Math.abs(Math.sin(rad))*.45).toFixed(3));
+}
+function tick(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;tilt+=(tiltT-tilt)*Math.min(1,dt*5);
+  if(drag){}else if(target!==null){rot+=(target-rot)*Math.min(1,dt*6);if(Math.abs(target-rot)<.05){rot=target;target=null}}
+  else if(auto&&!reduce){autoT+=dt;rot+=dt*36*Math.sign(Math.sin(autoT*.0001)+1)}
+  else if(Math.abs(vel)>.5){rot+=vel*dt;vel*=Math.pow(.04,dt);if(Math.abs(vel)<30)snap()}
+  apply();requestAnimationFrame(tick)}
+function snap(){vel=0;target=Math.round(rot/180)*180}
+const stage=document.getElementById('stage');
+stage.addEventListener('pointerdown',e=>{if(!card.contains(e.target))return;drag={x:e.clientX,r:rot,t:performance.now(),lx:e.clientX};target=null;setAuto(false);card.setPointerCapture(e.pointerId)});
+card.addEventListener('pointermove',e=>{if(!drag)return;const now=performance.now();vel=(e.clientX-drag.lx)/Math.max(1,(now-drag.t))*1000*.5;drag.t=now;drag.lx=e.clientX;rot=drag.r+(e.clientX-drag.x)*.5});
+stage.addEventListener('pointermove',e=>{if(drag||e.pointerType!=='mouse')return;const r=stage.getBoundingClientRect();tiltT=((e.clientX-r.left)/r.width-.5)*28});
+stage.addEventListener('pointerleave',()=>{tiltT=0});
+const end=()=>{if(!drag)return;drag=null;if(Math.abs(vel)<120)snap()};
+card.addEventListener('pointerup',end);card.addEventListener('pointercancel',end);
+function setAuto(v){auto=v;document.getElementById('auto').classList.toggle('on',v)}
+document.getElementById('flip').onclick=()=>{setAuto(false);target=(Math.round(rot/180)+1)*180};
+document.getElementById('auto').onclick=()=>{setAuto(!auto);target=null};
+document.getElementById('pose').onclick=regen;
+
+/* ================= 給程式串接用的 API：GetUpPolaroid ================= */
+function pixelMask(img,gw,gh,mode){
+  const c=document.createElement('canvas');c.width=gw;c.height=gh;const x=c.getContext('2d',{willReadFrequently:true});
+  const s=Math.min(gw/img.width,gh/img.height),w=img.width*s,h=img.height*s;
+  x.drawImage(img,(gw-w)/2,gh-h,w,h);
+  const d=x.getImageData(0,0,gw,gh).data,m=new Uint8Array(gw*gh);
+  for(let i=0;i<gw*gh;i++){const a=d[i*4+3],l=(d[i*4]*.3+d[i*4+1]*.59+d[i*4+2]*.11);
+    m[i]=mode==='dark'?(a>110&&l<110?1:0):mode==='light'?(a>110&&l>150?1:0):(a>110?1:0)}
+  return m;
+}
+function loadImg(src){return new Promise((ok,no)=>{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>ok(i);i.onerror=no;i.src=src})}
+const FTX_W=new Map();
+function fitFtx(el){
+  if(!FTX_W.has(el))FTX_W.set(el,el.scrollWidth);
+  el.style.transform='';const max=FTX_W.get(el)*1.08,nat=el.scrollWidth;
+  if(nat>max)el.style.transform=`scaleX(${(max/nat).toFixed(3)})`;
+}
+const GetUpPolaroid={
+  data:{},
+  async set(data){
+    Object.assign(this.data,data);
+    document.querySelectorAll('[data-k]').forEach(el=>{
+      const k=el.dataset.k,v=k.split('.').reduce((o,p)=>o==null?o:o[p],data);if(v==null)return;
+      if(Array.isArray(v)){el.innerHTML='';v.forEach((line,i)=>{if(i)el.appendChild(document.createElement('br'));el.appendChild(document.createTextNode(line))})}
+      else el.textContent=v;
+      if(el.classList.contains('ftx'))fitFtx(el);
+    });
+    if(data.labels)LABELS=data.labels.map(o=>o||{});
+    const mode=data.silhouetteMode||this.data.silhouetteMode||'alpha';
+    if(data.photos){for(let i=0;i<3;i++){const src=data.photos[i];
+      if(src===null){PHOTO_MASKS[i]=null;continue}if(!src)continue;
+      try{PHOTO_MASKS[i]=pixelMask(await loadImg(src),40,60,mode)}catch(e){console.warn(`photos[${i}] 載入失敗`,e)}}}
+    regen(false);
+  },
+  flip(face){setAuto(false);target=face==='back'?180:face==='front'?0:(Math.round(rot/180)+1)*180},
+  auto(on){setAuto(!!on);target=null}
+};
+window.GetUpPolaroid=GetUpPolaroid;
+addEventListener('message',e=>{const m=e.data;if(!m||typeof m!=='object')return;
+  if(m.type==='getup:set')GetUpPolaroid.set(m.data||{});
+  if(m.type==='getup:flip')GetUpPolaroid.flip(m.face);
+  if(m.type==='getup:auto')GetUpPolaroid.auto(m.on);});
+{const q=new URLSearchParams(location.search);
+ if(q.get('embed')==='1')document.body.classList.add('embed');
+ const go=()=>{if(q.get('data')){try{GetUpPolaroid.set(JSON.parse(q.get('data')))}catch(e){console.warn('data 參數不是正確的 JSON',e)}}
+   if(q.get('face'))GetUpPolaroid.flip(q.get('face'));if(q.get('auto')==='0')GetUpPolaroid.auto(false)};
+ (document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(go);}
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>regen(false));
+/* ---------- 電路板走線 ---------- */
+const pcb=document.getElementById('pcb'),pul=document.getElementById('pulse');
+let paths=[],pulses=[],pcbW=0,pcbH=0,DPR=1;
+function rnd(a,b){return a+Math.random()*(b-a)}
+function buildPCB(){
+  const w=panel.clientWidth,h=panel.clientHeight;if(!w||!h)return;
+  DPR=Math.min(2,devicePixelRatio||1);pcbW=w;pcbH=h;
+  for(const c of[pcb,pul]){c.width=Math.round(w*DPR);c.height=Math.round(h*DPR)}
+  const g=Math.max(6,w/30),cols=Math.floor(w/g),rows=Math.floor(h/g);
+  const used=new Set(),key=(c,r)=>c+','+r;
+  const pads=[],vias=[],chips=[];
+  // 晶片 footprint（像 Arduino 板上的 IC）
+  const chip=(c,r,cw,ch)=>{chips.push([c,r,cw,ch]);for(let i=c-1;i<=c+cw;i++)for(let j=r-1;j<=r+ch;j++)used.add(key(i,j))
+    const out=[];for(let i=0;i<cw;i+=2){out.push([c+i+.5,r-1,0,-1]);out.push([c+i+.5,r+ch,0,1])}return out};
+  const starts=[...chip(Math.floor(cols*.18),Math.floor(rows*.30),8,4),...chip(Math.floor(cols*.55),Math.floor(rows*.55),6,6),...chip(Math.floor(cols*.25),Math.floor(rows*.78),6,3)];
+  // 排針（左右兩側）
+  for(let r=Math.floor(rows*.12);r<rows*.88;r+=2){pads.push([1,r]);pads.push([cols-2,r])}
+  pads.forEach(([c,r])=>used.add(key(c,r)));
+  for(let r=Math.floor(rows*.12);r<rows*.88;r+=4){starts.push([1.5,r,1,0]);starts.push([cols-1.5,r,-1,0])}
+  const dirs=[[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1]];
+  paths=[];
+  for(const [sc,sr,dx0,dy0] of starts){
+    let c=Math.round(sc-.5)+dx0,r=Math.round(sr)+(dy0>0?0:dy0),d=dirs.findIndex(v=>v[0]===dx0&&v[1]===dy0);if(d<0)d=0;
+    const pts=[[sc*g,(sr+(dy0?0:.5))*g]];let len=0;const max=rnd(10,40);
+    while(len<max){
+      if(Math.random()<.18){d=(d+(Math.random()<.5?1:7))%8}
+      const [dx,dy]=dirs[d],nc=c+dx,nr=r+dy;
+      if(nc<1||nr<1||nc>=cols-1||nr>=rows-1||used.has(key(nc,nr)))break;
+      used.add(key(nc,nr));c=nc;r=nr;len++;pts.push([(c+.5)*g,(r+.5)*g]);
+    }
+    if(pts.length>3){paths.push(pts);vias.push(pts[pts.length-1])}
+  }
+  // 預先算長度
+  paths=paths.map(p=>{let L=0;const seg=[0];for(let i=1;i<p.length;i++){L+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);seg.push(L)}return{p,seg,L}});
+  const x=pcb.getContext('2d');x.setTransform(DPR,0,0,DPR,0,0);x.clearRect(0,0,w,h);
+  const lw=Math.max(1.4,g*.22);
+  const stroke=(col,off,wid)=>{x.strokeStyle=col;x.lineWidth=wid;x.lineCap='round';x.lineJoin='round';
+    for(const {p} of paths){x.beginPath();p.forEach(([a,b],i)=>i?x.lineTo(a+off,b+off):x.moveTo(a+off,b+off));x.stroke()}};
+  // 壓印效果：下方暗線 + 上緣亮線
+  stroke('rgba(20,26,34,.26)',.8,lw+.8);stroke('rgba(255,255,255,.55)',-.5,lw*.55);
+  const ring=(cx,cy,rr)=>{x.lineWidth=lw*.8;x.strokeStyle='rgba(20,26,34,.32)';x.beginPath();x.arc(cx+.6,cy+.6,rr,0,7);x.stroke();x.strokeStyle='rgba(255,255,255,.6)';x.beginPath();x.arc(cx-.4,cy-.4,rr,0,7);x.stroke()};
+  vias.forEach(([a,b])=>ring(a,b,g*.38));
+  pads.forEach(([c,r])=>{const a=(c+.5)*g,b=(r+.5)*g;x.fillStyle='rgba(20,26,34,.22)';x.fillRect(a-g*.42+.6,b-g*.42+.6,g*.84,g*.84);x.strokeStyle='rgba(255,255,255,.6)';x.lineWidth=1;x.strokeRect(a-g*.42,b-g*.42,g*.84,g*.84);ring(a,b,g*.18)});
+  chips.forEach(([c,r,cw,ch])=>{x.fillStyle='rgba(20,26,34,.16)';x.fillRect(c*g,r*g,cw*g,ch*g);x.strokeStyle='rgba(255,255,255,.55)';x.lineWidth=1;x.strokeRect(c*g+.5,r*g+.5,cw*g-1,ch*g-1);
+    x.fillStyle='rgba(255,255,255,.45)';for(let i=0;i<cw;i+=2){x.fillRect((c+i+.3)*g,(r-.8)*g,g*.4,g*.7);x.fillRect((c+i+.3)*g,(r+ch+.1)*g,g*.4,g*.7)}
+    x.beginPath();x.arc((c+.7)*g,(r+.7)*g,g*.22,0,7);x.fill()});
+  pulses=paths.map(()=>({t:Math.random(),v:rnd(18,34),on:Math.random()<.55}));
+}
+function at(P,s){let i=1;while(i<P.seg.length-1&&P.seg[i]<s)i++;const a=P.p[i-1],b=P.p[i],k=(s-P.seg[i-1])/Math.max(1e-6,P.seg[i]-P.seg[i-1]);return[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k]}
+let plast=performance.now();
+function pulseTick(now){
+  const dt=Math.min(.05,(now-plast)/1000);plast=now;
+  const x=pul.getContext('2d');x.setTransform(DPR,0,0,DPR,0,0);x.clearRect(0,0,pcbW,pcbH);
+  paths.forEach((P,i)=>{const q=pulses[i];if(!q)return;
+    q.t+=q.v*dt/P.L;if(q.t>1.25){q.t=-rnd(.1,.9);q.on=Math.random()<.6}
+    if(!q.on||q.t<0||q.t>1)return;
+    const head=q.t*P.L,tail=44;
+    for(let k=0;k<10;k++){const s=head-k*tail/10;if(s<0)break;const [a,b]=at(P,s);const al=(1-k/10)*.9;
+      x.fillStyle=`rgba(255,255,255,${al})`;x.shadowColor='rgba(170,240,255,.9)';x.shadowBlur=12;x.beginPath();x.arc(a,b,Math.max(1.2,3-k*.18),0,7);x.fill()}
+  });
+  x.shadowBlur=0;
+  if(!reduce)requestAnimationFrame(pulseTick)}
+buildPCB();addEventListener('resize',()=>{clearTimeout(window.__pr);window.__pr=setTimeout(buildPCB,200)});
+requestAnimationFrame(pulseTick);
+regen();apply();requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>

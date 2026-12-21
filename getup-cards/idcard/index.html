@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>證件卡翻轉預覽</title>
+<style>
+/* VOICE: 特務通行證，乾淨、俐落，讓銀箔邊框和剪影說話
+   IDEA: 一張 PASS CARD，外框是會流光的雷射銀箔
+   PICTURE: 可翻面的證件卡；紫色全身剪影能拖曳轉身；銀箔反光呈波浪狀流動
+   COLOUR and TYPE: 依設計規範 v1.3——#D8FF02／#7E4EE7／#242522，卡面字體只用 Cubic 11
+   LAYOUT: 卡片固定 960×600 設計，依視窗等比縮放；下方一排操作 */
+@font-face{font-family:"Cubic 11";font-weight:400;src:url("fonts/Cubic_11.ttf")}
+@font-face{font-family:"Cubic 11";font-weight:700;src:url("fonts/Cubic_11_Bold.ttf")}
+:root{color-scheme:light;--bg:#ececea;--ink:#1d1e1b;--mute:#5f605a;--line:#cfcfca;--g:#D8FF02;--p:#7E4EE7;--d:#242522}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Taipei Sans TC Beta","Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+header{padding:24px max(4vw,16px) 0}
+h1{margin:0;font-size:clamp(24px,3.2vw,34px);line-height:1.15;font-weight:700}
+.sub{margin:6px 0 0;color:var(--mute);font-size:14px;max-width:70ch}
+.stage{display:flex;justify-content:center;align-items:center;padding:24px 8px 8px;height:min(72vh,calc(100vw * .72),720px);min-height:300px;user-select:none;-webkit-user-select:none;touch-action:pan-y}
+.fit{width:960px;height:587px;flex:none;perspective:2600px;transform:scale(var(--s,1))}
+.card{width:960px;height:587px;position:relative;transform-style:preserve-3d;cursor:grab;will-change:transform}
+.card:active{cursor:grabbing}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:24px;overflow:hidden;box-shadow:0 30px 60px #0003,0 4px 10px #0002}
+.back{transform:rotateY(180deg)}
+.cb{font-family:"Cubic 11";font-weight:700}
+.cr{font-family:"Cubic 11";font-weight:400}
+
+/* ---------- 雷射銀箔 ---------- */
+.foilwrap{position:absolute;inset:0;overflow:hidden;background:#c9ced5}
+.flow{position:absolute;inset:-35%;filter:url(#warp)}
+.foil{position:absolute;inset:0;background:linear-gradient(100deg,#5f666f 0%,#eef1f5 9%,#99a0aa 18%,#fff 28%,#7a818b 40%,#dde1e6 52%,#8c939d 63%,#f7f9fb 74%,#6b727c 86%,#cdd2d8 100%);background-size:240% 100%;background-position:calc(50% + var(--h) * 1.6%) 0}
+.rainbow{position:absolute;inset:0;background:linear-gradient(90deg,#0000 0%,#7fdcff 8%,#b6a2ff 13%,#0000 20%,#0000 40%,#ffa6d8 45%,#ffe9a0 50%,#a6ffd8 55%,#0000 62%,#0000 76%,#82d8ff 82%,#cdb0ff 87%,#0000 93%);background-size:220% 100%;background-position:calc(50% - var(--h) * 2.2%) 0;mix-blend-mode:color;opacity:calc(var(--holo) * .45)}
+.spec{position:absolute;inset:0;background:linear-gradient(100deg,#fff0 42%,#ffffffee 50%,#fff0 58%);background-size:300% 100%;background-position:calc(50% + var(--h) * 3%) 0;mix-blend-mode:screen;opacity:.85}
+.crumple{position:absolute;inset:0;background:#000;mix-blend-mode:screen;opacity:.42}
+.crinkle{position:absolute;inset:0;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");mix-blend-mode:overlay;opacity:.28}
+.matte{position:absolute;inset:0;background:#e4e6ea;opacity:.15}
+
+/* ---------- 卡面：座標依設計稿量測，單位 px（卡片 960 × 587） ---------- */
+.inner{position:absolute;border-radius:17px;background:var(--d)}
+.front .inner{left:21.8px;top:20.6px;right:20px;bottom:21.8px}
+.back .inner{left:31.5px;top:21.8px;right:21px;bottom:21px}
+.abs{position:absolute}
+.tx{position:absolute;white-space:nowrap;line-height:1;transform-origin:0 0;color:var(--g);font-family:"Cubic 11"}
+.photo{clip-path:polygon(20px 0,100% 0,100% calc(100% - 20px),calc(100% - 20px) 100%,0 100%,0 20px);left:24.2px;top:24.2px;width:369.2px;height:538.7px;border-radius:6px;background:var(--g);overflow:hidden}
+.photo::before{content:"";position:absolute;inset:0;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='1' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");mix-blend-mode:multiply;opacity:.35}
+.photo canvas{position:absolute;left:50%;top:70px;transform:translateX(-50%);image-rendering:pixelated;width:264px;height:308px}
+.ol-w{color:var(--g);text-shadow:-3.6px 0 var(--d),3.6px 0 var(--d),0 -3.6px var(--d),0 3.6px var(--d),-3.6px -3.6px var(--d),3.6px 3.6px var(--d),-3.6px 3.6px var(--d),3.6px -3.6px var(--d)}
+.ol-g{color:var(--d);text-shadow:-3.6px 0 var(--g),3.6px 0 var(--g),0 -3.6px var(--g),0 3.6px var(--g),-3.6px -3.6px var(--g),3.6px 3.6px var(--g),-3.6px 3.6px var(--g),3.6px -3.6px var(--g)}
+.dl{position:absolute;height:0;border-top:2px dotted var(--g)}
+.dl::after{content:"";position:absolute;right:-5px;top:-4px;width:5px;height:5px;background:var(--g)}
+.fig{left:794px;top:208px;width:74.7px;height:168px;cursor:ew-resize;touch-action:none}
+.fig canvas{width:100%;height:100%;image-rendering:pixelated;display:block}
+.bar{overflow:hidden}
+.bar .foilwrap,.qr .foilwrap{border-radius:inherit}
+.ring{left:447.5px;top:450px;width:80px;height:80px}
+.qr{left:745.7px;top:408px;width:76px;height:76px;overflow:hidden}
+.qr .lbl{position:absolute;inset:auto 0 10px;text-align:center;font:400 12px/1 "Cubic 11";color:#24252299;mix-blend-mode:multiply}
+.deco{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.pcb{position:absolute;left:31.5px;top:21.8px;width:907.5px;height:544.2px;border-radius:17px;pointer-events:none}
+.pulse{mix-blend-mode:screen}
+.meta{left:745.7px;top:57.3px;font:400 14px/18px "Cubic 11";color:var(--g);white-space:pre;transform:scaleX(.983);transform-origin:0 0}
+
+.tags{left:745.7px;top:254px;width:180px;display:flex;flex-wrap:wrap;gap:5px;font:400 12px/1 "Cubic 11";color:var(--g)}
+.tags span{border:1.5px solid #D8FF0099;padding:4px 4px 3px;white-space:nowrap}
+.tags span.pp{border-color:var(--p);color:#b9a0ff}
+.stamp{right:52px;bottom:46px;font:700 24px/1 "Cubic 11";color:var(--p);text-align:right}
+.stamp span{display:block;font-weight:400;font-size:15px;color:#9a9b94;margin-top:8px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;padding:4px 16px 12px}
+button{font:inherit;font-size:15px;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 16px;min-height:44px;cursor:pointer}
+button:hover{border-color:var(--mute)}
+button:focus-visible{outline:2px solid var(--p);outline-offset:2px}
+button.on{background:var(--g);color:#000;border-color:#b6d600;font-weight:700}
+.note{color:var(--mute);font-size:13px;margin:4px auto 28px;max-width:720px;padding:0 16px}
+.note li{margin:2px 0}
+/* 嵌入模式：?embed=1 只留卡片、背景透明 */
+body.embed{background:transparent}
+body.embed header,body.embed .ctl,body.embed .note{display:none!important}
+body.embed .stage{height:100vh;min-height:0;padding:0}
+</style>
+</head>
+<body>
+<header>
+  <h1>證件卡翻轉預覽</h1>
+  <p class="sub">指令協定 PASS CARD。拖曳卡片左右翻面；拖曳右側的紫色剪影可以讓它轉身。滑鼠在卡片附近移動，可以看到銀箔外框、長條和 QR 區上不規則、波浪狀的反光流動。</p>
+</header>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="warp" x="0" y="0" width="100%" height="100%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.0035 0.009" numOctaves="2" seed="11"/>
+    <feDisplacementMap in="SourceGraphic" scale="120" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+  <filter id="crA" x="0" y="0" width="100%" height="100%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.012 0.022" numOctaves="3" seed="4"/>
+    <feSpecularLighting surfaceScale="7" specularConstant="1.15" specularExponent="18" lighting-color="#fff"><fePointLight class="lp" x="300" y="200" z="160"/></feSpecularLighting>
+    <feComposite in2="SourceAlpha" operator="in"/>
+  </filter>
+  <filter id="crC" x="0" y="0" width="100%" height="100%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.02 0.08" numOctaves="2" seed="21"/>
+    <feSpecularLighting surfaceScale="5" specularConstant="1.1" specularExponent="16" lighting-color="#fff"><fePointLight class="lp" x="200" y="10" z="70"/></feSpecularLighting>
+    <feComposite in2="SourceAlpha" operator="in"/>
+  </filter>
+  <filter id="crB" x="0" y="0" width="100%" height="100%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.03 0.05" numOctaves="3" seed="9"/>
+    <feSpecularLighting surfaceScale="6" specularConstant="1.1" specularExponent="16" lighting-color="#fff"><fePointLight class="lp" x="100" y="80" z="90"/></feSpecularLighting>
+    <feComposite in2="SourceAlpha" operator="in"/>
+  </filter>
+</svg>
+
+<div class="stage" id="stage">
+ <div class="fit" id="fit">
+  <div class="card" id="card">
+    <!-- 正面 -->
+    <div class="face front">
+      <div class="foilwrap" data-cr="crA"></div>
+      <div class="inner"></div>
+      <div class="abs photo"><canvas id="bust" width="48" height="56"></canvas></div>
+      <div data-k="name" class="tx ol-w" style="left:52px;top:454.9px;font-size:83.2px;font-weight:700;transform:scaleX(0.902)">OSPREY</div>
+      <div data-k="title" class="tx " style="left:454px;top:54.5px;font-size:50px;font-weight:700;transform:scaleX(0.851)">PASS CARD</div>
+      <div class="dl" style="left:454px;width:254px;top:109.2px"></div>
+      <div data-k="rows.0.0" class="tx " style="left:452.8px;top:162.4px;font-size:25.9px;font-weight:700;transform:scaleX(0.753)">STYLE</div>
+      <div data-k="rows.0.1" class="tx " style="left:578.7px;top:162.4px;font-size:25.9px;font-weight:400;transform:scaleX(0.855)">OSPREY-01</div>
+      <div class="dl" style="left:454px;width:254px;top:192.7px"></div>
+      <div data-k="rows.1.0" class="tx " style="left:452.8px;top:247.2px;font-size:25.9px;font-weight:700;transform:scaleX(0.753)">STYLE</div>
+      <div data-k="rows.1.1" class="tx " style="left:578.7px;top:247.2px;font-size:25.9px;font-weight:400;transform:scaleX(0.855)">OSPREY-01</div>
+      <div class="dl" style="left:454px;width:254px;top:277.4px"></div>
+      <div data-k="rows.2.0" class="tx " style="left:452.8px;top:331.9px;font-size:25.9px;font-weight:700;transform:scaleX(0.753)">STYLE</div>
+      <div data-k="rows.2.1" class="tx " style="left:578.7px;top:331.9px;font-size:25.9px;font-weight:400;transform:scaleX(0.855)">OSPREY-01</div>
+      <div class="dl" style="left:448px;width:254px;top:362.2px"></div>
+      <div class="abs fig" id="fig" title="拖曳讓剪影轉身"><canvas id="body" width="24" height="54"></canvas></div>
+      <div class="abs bar" style="left:440.7px;width:499.3px;top:403.7px;height:19.4px"><div class="foilwrap" data-cr="crC"></div></div>
+      <svg class="abs ring" viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="38" fill="none" stroke="#7E4EE7" stroke-width="3.6"/><path d="M40 58V23M28 35l12-12 12 12" fill="none" stroke="#7E4EE7" stroke-width="3.6" stroke-linecap="square"/></svg>
+      <div data-k="cta" class="tx " style="left:558.7px;top:450.8px;font-size:88.8px;font-weight:700;transform:scaleX(0.833)">GET UP !</div>
+      <svg class="deco" viewBox="0 0 960 587" aria-hidden="true"><polygon points="59,33 384.4,33 384.4,527.9 358.4,553.9 33,553.9 33,59" fill="none" stroke="#7E4EE7" stroke-width="3"/><rect x="907.1" y="213.1" width="10.8" height="10.8" fill="none" stroke="#F2F2EE" stroke-width="2.2"/><rect x="907.1" y="241.1" width="10.8" height="10.8" fill="none" stroke="#F2F2EE" stroke-width="2.2"/><rect x="907.1" y="269.1" width="10.8" height="10.8" fill="none" stroke="#F2F2EE" stroke-width="2.2"/><rect x="907.1" y="297.1" width="10.8" height="10.8" fill="none" stroke="#F2F2EE" stroke-width="2.2"/><rect x="907.1" y="325.1" width="10.8" height="10.8" fill="none" stroke="#F2F2EE" stroke-width="2.2"/><rect x="907.1" y="353.1" width="10.8" height="10.8" fill="none" stroke="#F2F2EE" stroke-width="2.2"/><path d="M413 44H435M424 33V55" stroke="#D8FF02" stroke-width="2.4"/><path d="M903 548H925M914 537V559" stroke="#D8FF02" stroke-width="2.4"/><rect x="726" y="66" width="10" height="10" fill="#F2F2EE"/><rect x="736" y="76" width="10" height="10" fill="#F2F2EE"/><rect x="746" y="66" width="10" height="10" fill="#F2F2EE"/><rect x="756" y="76" width="10" height="10" fill="#F2F2EE"/><rect x="766" y="66" width="10" height="10" fill="#F2F2EE"/><rect x="776" y="76" width="10" height="10" fill="#F2F2EE"/></svg>
+    </div>
+    <!-- 背面 -->
+    <div class="face back">
+      <div class="foilwrap" data-cr="crA"></div>
+      <div class="inner"></div>
+      <canvas id="pcb" class="pcb"></canvas><canvas id="pulse" class="pcb pulse"></canvas>
+      <svg class="deco" viewBox="0 0 960 587" aria-hidden="true"><g fill="none" stroke="#F2F2EE" stroke-width="3" stroke-linecap="round" opacity=".92"><ellipse cx="480" cy="293" rx="112" ry="56"/><path d="M480 237V349"/><ellipse cx="480" cy="293" rx="36" ry="56"/><ellipse cx="480" cy="293" rx="76" ry="56"/><path d="M395.9 256H564.1"/><path d="M374.6 274H585.4"/><path d="M368.0 293H592.0"/><path d="M374.6 312H585.4"/><path d="M395.9 330H564.1"/></g><path d="M440 472h20l26 26-26 26h-20l26-26z" fill="#D8FF02"/><path d="M470 472h20l26 26-26 26h-20l26-26z" fill="#D8FF02"/><path d="M500 472h20l26 26-26 26h-20l26-26z" fill="#D8FF02"/><path d="M359 404.3h6l-7 19.4h-6z" fill="#F2F2EE"/><path d="M373 404.3h6l-7 19.4h-6z" fill="#F2F2EE"/><path d="M387 404.3h6l-7 19.4h-6z" fill="#F2F2EE"/><path d="M401 404.3h6l-7 19.4h-6z" fill="#F2F2EE"/><path d="M415 404.3h6l-7 19.4h-6z" fill="#F2F2EE"/><path d="M429 404.3h6l-7 19.4h-6z" fill="#F2F2EE"/><path d="M443 404.3h6l-7 19.4h-6z" fill="#F2F2EE"/><path d="M457 404.3h6l-7 19.4h-6z" fill="#F2F2EE"/><path d="M471 404.3h6l-7 19.4h-6z" fill="#F2F2EE"/><path d="M307 96H329M318 85V107" stroke="#D8FF02" stroke-width="2.4"/><path d="M307 342H329M318 331V353" stroke="#D8FF02" stroke-width="2.4"/></svg>
+      <div class="abs qr" title="QR CODE 位置"><div class="foilwrap" data-cr="crB"></div></div>
+      <div data-k="meta" class="abs meta">TNDA2026_105-1
+IDX_GROUP_3
+
+PROJECT
+GET UP PROTOCOL
+指令協定
+
+VENUE
+CG ARK 夢想方舟基地
+2027.01.14</div>
+      <div data-k="tags" class="abs tags"><span>#伸展</span><span>#STRETCH</span><span class="pp">#動作捕捉</span><span>#LED</span><span class="pp">#AGENT</span><span>#不動三秒鐘</span></div>
+      <div class="abs stamp"><b data-k="stamp" style="font:inherit">ACCESS GRANTED</b><span data-k="stampNo">NO. 0114-027</span></div>
+      <div class="abs bar" style="left:31.5px;width:307.5px;top:404.3px;height:19.4px"><div class="foilwrap" data-cr="crC"></div></div>
+      <div data-k="backTitle" class="tx ol-g" style="left:61.7px;top:453.8px;font-size:88.8px;font-weight:700;transform:scaleX(0.797)">GET UP !</div>
+    </div>
+  </div>
+ </div>
+</div>
+
+<div class="ctl">
+  <button id="flip">翻面</button>
+  <button id="auto" class="on">自動展示</button>
+  <button id="spin">剪影轉一圈</button>
+</div>
+<ul class="note">
+  <li>左邊綠色照片區的深色半身剪影是示意，正式版放人物剪影。</li>
+  <li>紫色全身剪影是用 3D 骨架即時投影成像素格，所以轉身時寬窄會跟著變；正式版換成體驗者的剪影。</li>
+  <li>背面右側的場地、標籤與 ACCESS GRANTED 是示意文字。</li>
+  <li>和拍立得呼應的元素：切角紫框、白色方框、綠色十字星、棋盤格、>>> 箭頭、斜條、地球，以及背面由左往右、再由右往左區塊漸亮的電路走線。</li>
+  <li>文字位置、大小與間距依設計稿量測重現；Cubic 11 比稿上的字寬，所以標題文字做了水平壓縮以對齊原本寬度。</li>
+</ul>
+
+<script>
+{
+const G='#D8FF02',P='#7E4EE7',D='#242522';
+const card=document.getElementById('card'),fit=document.getElementById('fit'),stage=document.getElementById('stage');
+
+/* ---------- 銀箔圖層 ---------- */
+document.querySelectorAll('.foilwrap').forEach(w=>{
+  w.innerHTML='<div class="flow"><div class="foil"></div><div class="rainbow"></div><div class="spec"></div></div><div class="crumple" style="filter:url(#'+w.dataset.cr+')"></div><div class="crinkle"></div><div class="matte"></div>';
+});
+const lights=[...document.querySelectorAll('.lp')];
+
+/* ---------- 縮放 ---------- */
+function resize(){const r=stage.getBoundingClientRect();const s=Math.min((r.width-16)/960,(r.height-24)/587);fit.style.setProperty('--s',Math.max(.2,s).toFixed(4));fit.style.margin=`${-(587*(1-s))/2}px ${-(960*(1-s))/2}px`}
+addEventListener('resize',resize);resize();
+
+/* ---------- 左側半身剪影（示意） ---------- */
+{
+ const c=document.getElementById('bust'),x=c.getContext('2d');x.fillStyle=D;
+ const R=(a,b,w,h)=>x.fillRect(a,b,w,h);
+ // 頭
+ for(let r=0;r<20;r++){const y=r-10,half=Math.round(Math.sqrt(Math.max(0,1-(y/10.5)**2))*8.5);R(24-half,6+r,half*2,1)}
+ R(20,25,8,5);
+ // 肩與上身
+ for(let r=0;r<26;r++){const half=Math.min(23,10+Math.round(r*1.4));R(24-half,30+r,half*2,1)}
+}
+
+/* ---------- 紫色全身剪影：3D 骨架投影成像素 ---------- */
+const bodyC=document.getElementById('body'),bx=bodyC.getContext('2d');
+const low=document.createElement('canvas');low.width=24;low.height=54;const lx=low.getContext('2d',{willReadFrequently:true});
+// 關節（x 左右、y 上下、z 前後），單位 = 像素格
+const J={head:[0,6,0],neck:[0,11,0],shL:[-4.2,13,0],shR:[4.2,13,0],elL:[-5,21,1.2],elR:[5.2,20.5,-1],haL:[-5.4,28,2.4],haR:[5.6,28,-1.6],pel:[0,29,0],hiL:[-2.4,30,0],hiR:[2.4,30,0],knL:[-2.8,40,1.4],knR:[2.8,40,-0.6],ftL:[-3,51,0.4],ftR:[3,51,-0.8],toL:[-3,51,3.2],toR:[3,51,2]};
+let ang=-1.15,angV=0,figDrag=null;
+function proj(p){const c=Math.cos(ang),s=Math.sin(ang);return[12+p[0]*c+p[2]*s,p[1]]}
+function drawBody(){
+  lx.clearRect(0,0,24,54);lx.strokeStyle=lx.fillStyle='#fff';lx.lineCap='round';lx.lineJoin='round';
+  const L=(names,w)=>{lx.lineWidth=w;lx.beginPath();names.forEach((n,i)=>{const q=proj(J[n]);i?lx.lineTo(...q):lx.moveTo(...q)});lx.stroke()};
+  // 軀幹：用前後兩條粗線表現厚度
+  const c=Math.cos(ang),s=Math.sin(ang);
+  const tw=Math.abs(c)*7.4+Math.abs(s)*4.6;
+  lx.lineWidth=tw;lx.beginPath();lx.moveTo(...proj(J.neck));lx.lineTo(...proj([0,26,0]));lx.stroke();
+  lx.lineWidth=Math.abs(c)*5.6+Math.abs(s)*4;lx.beginPath();lx.moveTo(...proj([0,25,0]));lx.lineTo(...proj(J.pel));lx.stroke();
+  L(['shL','shR'],3.2);L(['hiL','hiR'],3.6);
+  L(['shL','elL','haL'],2.4);L(['shR','elR','haR'],2.4);
+  L(['hiL','knL','ftL','toL'],3);L(['hiR','knR','ftR','toR'],3);
+  L(['neck','head'],2.6);
+  const h=proj(J.head);lx.beginPath();lx.ellipse(h[0],h[1],Math.abs(c)*3.1+Math.abs(s)*3.5,3.6,0,0,7);lx.fill();
+  const d=lx.getImageData(0,0,24,54).data;
+  bx.clearRect(0,0,24,54);bx.fillStyle=P;
+  for(let r=0;r<54;r++)for(let k=0;k<24;k++)if(d[(r*24+k)*4+3]>100)bx.fillRect(k,r,1,1);
+}
+
+/* ================= 給程式串接用的 API：GetUpCard ================= */
+const DEF_SX=new Map();
+function pixelMask(img,gw,gh,mode){
+  // 把剪影圖片縮成 gw×gh 的像素格，回傳 0/1 陣列；mode：alpha（去背 PNG）、dark（深色為人）、light（淺色為人）
+  const c=document.createElement('canvas');c.width=gw;c.height=gh;const x=c.getContext('2d',{willReadFrequently:true});
+  const s=Math.min(gw/img.width,gh/img.height),w=img.width*s,h=img.height*s;
+  x.drawImage(img,(gw-w)/2,gh-h,w,h);                                   // 置中、底部對齊
+  const d=x.getImageData(0,0,gw,gh).data,m=new Uint8Array(gw*gh);
+  for(let i=0;i<gw*gh;i++){const a=d[i*4+3],l=(d[i*4]*.3+d[i*4+1]*.59+d[i*4+2]*.11);
+    m[i]=mode==='dark'?(a>110&&l<110?1:0):mode==='light'?(a>110&&l>150?1:0):(a>110?1:0)}
+  return m;
+}
+function loadImg(src){return new Promise((ok,no)=>{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>ok(i);i.onerror=no;i.src=src})}
+let BODY_MASK=null;
+function drawBust(mask){
+  const c=document.getElementById('bust'),x=c.getContext('2d');x.clearRect(0,0,48,56);x.fillStyle=D;
+  for(let r=0;r<56;r++)for(let k=0;k<48;k++)if(mask[r*48+k])x.fillRect(k,r,1,1);
+}
+const _drawBody=drawBody;
+drawBody=function(){
+  if(!BODY_MASK)return _drawBody();
+  // 有剪影圖片時：用水平縮放模擬轉身（cos），轉到背面時左右翻轉
+  const c=Math.cos(ang),sc=Math.max(.12,Math.abs(c));
+  bx.clearRect(0,0,24,54);bx.fillStyle=P;
+  for(let r=0;r<54;r++)for(let k=0;k<24;k++){
+    let sx=12+(k+.5-12)/sc;if(c<0)sx=24-sx;const si=Math.floor(sx);
+    if(si>=0&&si<24&&BODY_MASK[r*24+si])bx.fillRect(k,r,1,1);
+  }
+};
+function fitText(el){
+  if(!DEF_SX.has(el)){const m=(el.style.transform||'').match(/scaleX\(([\d.]+)\)/);DEF_SX.set(el,{sx:m?+m[1]:1,w:el.scrollWidth})}
+  const d=DEF_SX.get(el);el.style.transform='';const nat=el.scrollWidth;
+  const sx=Math.min(d.sx,d.sx*d.w/Math.max(1,nat));el.style.transform=`scaleX(${sx.toFixed(3)})`;
+}
+const GetUpCard={
+  data:{},
+  async set(data){
+    Object.assign(this.data,data);
+    document.querySelectorAll('[data-k]').forEach(el=>{
+      const k=el.dataset.k,v=k.split('.').reduce((o,p)=>o==null?o:o[p],data);
+      if(v==null)return;
+      if(k==='meta')el.textContent=Array.isArray(v)?v.join('\n'):v;
+      else if(k==='tags'){el.innerHTML='';v.forEach(t=>{const s=document.createElement('span');const o=typeof t==='string'?{text:t}:t;s.textContent=o.text;if(o.accent)s.className='pp';el.appendChild(s)})}
+      else{el.textContent=v;if(el.classList.contains('tx'))fitText(el)}
+    });
+    const mode=data.silhouetteMode||this.data.silhouetteMode||'alpha';
+    if(data.bust){try{drawBust(pixelMask(await loadImg(data.bust),48,56,mode))}catch(e){console.warn('bust 圖片載入失敗',e)}}
+    if(data.body){try{BODY_MASK=pixelMask(await loadImg(data.body),24,54,mode)}catch(e){console.warn('body 圖片載入失敗',e)}}
+    if(data.body===null)BODY_MASK=null;
+  },
+  flip(face){setAuto(false);target=face==='back'?180:face==='front'?0:(Math.round(rot/180)+1)*180},
+  auto(on){setAuto(!!on)},
+  spin(){spinT=ang+Math.PI*2;angV=0}
+};
+window.GetUpCard=GetUpCard;
+addEventListener('message',e=>{const m=e.data;if(!m||typeof m!=='object')return;
+  if(m.type==='getup:set')GetUpCard.set(m.data||{});
+  if(m.type==='getup:flip')GetUpCard.flip(m.face);
+  if(m.type==='getup:auto')GetUpCard.auto(m.on);});
+{const q=new URLSearchParams(location.search);
+ if(q.get('embed')==='1')document.body.classList.add('embed');
+ if(q.get('data')){try{GetUpCard.set(JSON.parse(q.get('data')))}catch(e){console.warn('data 參數不是正確的 JSON',e)}}
+ if(q.get('face'))setTimeout(()=>GetUpCard.flip(q.get('face')),0);
+ if(q.get('auto')==='0')setTimeout(()=>GetUpCard.auto(false),0);}
+const fig=document.getElementById('fig');
+fig.addEventListener('pointerdown',e=>{e.stopPropagation();figDrag={x:e.clientX,a:ang,t:performance.now(),lx:e.clientX};angV=0;spinT=null;fig.setPointerCapture(e.pointerId)});
+fig.addEventListener('pointermove',e=>{if(!figDrag)return;const s=parseFloat(fit.style.getPropertyValue('--s'))||1;const now=performance.now();angV=(e.clientX-figDrag.lx)/s*.02/Math.max(.008,(now-figDrag.t)/1000);figDrag.t=now;figDrag.lx=e.clientX;ang=figDrag.a+(e.clientX-figDrag.x)/s*.02});
+const fEnd=()=>{figDrag=null};fig.addEventListener('pointerup',fEnd);fig.addEventListener('pointercancel',fEnd);
+let spinT=null;document.getElementById('spin').onclick=()=>{spinT=ang+Math.PI*2;angV=0};
+
+/* ---------- 卡片翻轉 ---------- */
+let rot=-14,vel=0,target=null,drag=null,auto=true,last=performance.now(),tilt=0,tiltT=0,ty=0,tyT=0,t=0;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function apply(){
+  const rd=rot+tilt,rad=rd*Math.PI/180;
+  card.style.transform=`rotateY(${rd}deg) rotateX(${(Math.sin(rad*2)*2+ty).toFixed(2)}deg)`;
+  const rel=(((rd+90)%180)+180)%180-90;
+  const wob=reduce?0:Math.sin(t*.35)*6;
+  card.style.setProperty('--h',(rel*.6+wob).toFixed(2));
+  card.style.setProperty('--holo',(.5+Math.abs(Math.sin(rad))*.5).toFixed(3));
+  lights.forEach((l,i)=>{const W=[960,500,76][i],H=[587,19,76][i];l.setAttribute('x',(W*(.5+(rel+wob)/60)).toFixed(1));l.setAttribute('y',(H*(.35-ty/30+Math.cos(t*.27)*.12)).toFixed(1))});
+}
+function tick(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;
+  tilt+=(tiltT-tilt)*Math.min(1,dt*5);ty+=(tyT-ty)*Math.min(1,dt*5);
+  if(drag){}else if(target!==null){rot+=(target-rot)*Math.min(1,dt*6);if(Math.abs(target-rot)<.05){rot=target;target=null}}
+  else if(auto&&!reduce){rot+=dt*30}
+  else if(Math.abs(vel)>.5){rot+=vel*dt;vel*=Math.pow(.04,dt);if(Math.abs(vel)<30)snap()}
+  // 剪影
+  if(figDrag){}else if(spinT!==null){ang+=(spinT-ang)*Math.min(1,dt*2.2);if(Math.abs(spinT-ang)<.01){ang=spinT;spinT=null}}
+  else if(Math.abs(angV)>.05){ang+=angV*dt;angV*=Math.pow(.08,dt)}
+  else if(!reduce){ang+=dt*.5}
+  drawBody();apply();requestAnimationFrame(tick)}
+function snap(){vel=0;target=Math.round(rot/180)*180}
+stage.addEventListener('pointerdown',e=>{if(!card.contains(e.target))return;drag={x:e.clientX,r:rot,t:performance.now(),lx:e.clientX};target=null;setAuto(false);card.setPointerCapture(e.pointerId)});
+card.addEventListener('pointermove',e=>{if(!drag)return;const now=performance.now();vel=(e.clientX-drag.lx)/Math.max(1,(now-drag.t))*1000*.5;drag.t=now;drag.lx=e.clientX;rot=drag.r+(e.clientX-drag.x)*.5});
+stage.addEventListener('pointermove',e=>{if(drag||e.pointerType!=='mouse')return;const r=stage.getBoundingClientRect();tiltT=((e.clientX-r.left)/r.width-.5)*24;tyT=-((e.clientY-r.top)/r.height-.5)*10});
+stage.addEventListener('pointerleave',()=>{tiltT=0;tyT=0});
+const end=()=>{if(!drag)return;drag=null;if(Math.abs(vel)<120)snap()};
+card.addEventListener('pointerup',end);card.addEventListener('pointercancel',end);
+function setAuto(v){auto=v;document.getElementById('auto').classList.toggle('on',v);if(!v&&target===null&&!drag)snap()}
+document.getElementById('flip').onclick=()=>{auto=false;document.getElementById('auto').classList.remove('on');target=(Math.round(rot/180)+1)*180};
+document.getElementById('auto').onclick=()=>{setAuto(!auto)};
+if(reduce)setAuto(false);
+requestAnimationFrame(tick);
+/* ---------- 背面電路板走線（呼應拍立得背面） ---------- */
+{
+const pcb=document.getElementById('pcb'),pul=document.getElementById('pulse');
+const PW=907.5,PH=544.2,DPR=2;let paths=[];
+for(const c of[pcb,pul]){c.width=PW*DPR;c.height=PH*DPR}
+const g=18,cols=Math.floor(PW/g),rows=Math.floor(PH/g),used=new Set(),key=(c,r)=>c+','+r;
+// 避開 QR 與文字區（座標相對於 inner）
+const block=(x0,y0,x1,y1)=>{for(let c=Math.floor(x0/g);c<=x1/g;c++)for(let r=Math.floor(y0/g);r<=y1/g;r++)used.add(key(c,r))};
+block(700,378,820,470);block(700,20,907,390);block(20,420,330,530);block(640,450,907,544);block(326,200,572,342);
+const dirs=[[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1]];
+const rnd=(a,b)=>a+Math.random()*(b-a);
+for(let n=0;n<160;n++){
+  let c=Math.floor(rnd(1,cols-1)),r=Math.floor(rnd(1,rows-1));if(used.has(key(c,r)))continue;
+  let d=Math.floor(Math.random()*4)*2;const pts=[[(c+.5)*g,(r+.5)*g]];used.add(key(c,r));
+  for(let k=0;k<rnd(6,22);k++){if(Math.random()<.22)d=(d+(Math.random()<.5?1:7))%8;const[dx,dy]=dirs[d],nc=c+dx,nr=r+dy;
+    if(nc<1||nr<1||nc>=cols-1||nr>=rows-1||used.has(key(nc,nr)))break;used.add(key(nc,nr));c=nc;r=nr;pts.push([(c+.5)*g,(r+.5)*g])}
+  if(pts.length>3)paths.push(pts)}
+window.__pcbPaths=null;paths=paths.map(p=>{let L=0;const seg=[0];for(let i=1;i<p.length;i++){L+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);seg.push(L)}return{p,seg,L,t:Math.random(),v:rnd(22,40),on:Math.random()<.6}});
+window.__pcbPaths=paths.map(o=>o.p);const x=pcb.getContext('2d');x.setTransform(DPR,0,0,DPR,0,0);x.lineCap='round';x.lineJoin='round';
+x.strokeStyle='#3b3d37';x.lineWidth=3;
+for(const{p}of paths){x.beginPath();p.forEach(([a,b],i)=>i?x.lineTo(a,b):x.moveTo(a,b));x.stroke()}
+x.lineWidth=2;for(const{p}of paths){for(const q of[p[0],p[p.length-1]]){x.beginPath();x.arc(q[0],q[1],4.5,0,7);x.stroke()}}
+// 預先畫好「點亮」狀態的走線，之後用區塊遮罩由左往右、再由右往左慢慢掃過
+const lit=document.createElement('canvas');lit.width=pcb.width;lit.height=pcb.height;
+const lx=lit.getContext('2d');lx.setTransform(DPR,0,0,DPR,0,0);lx.lineCap='round';lx.lineJoin='round';
+lx.strokeStyle='#D8FF02';lx.shadowColor='rgba(216,255,2,.7)';lx.shadowBlur=6;lx.lineWidth=2.4;
+for(const{p}of paths){lx.beginPath();p.forEach(([a,b],i)=>i?lx.lineTo(a,b):lx.moveTo(a,b));lx.stroke()}
+lx.lineWidth=2;for(const{p}of paths){for(const q of[p[0],p[p.length-1]]){lx.beginPath();lx.arc(q[0],q[1],4.5,0,7);lx.stroke()}}
+const y=pul.getContext('2d'),BW=PW/8,PERIOD=5;   // 光帶寬約 1/8 畫面；單程 5 秒
+const ease=t=>t*t*(3-2*t);
+function draw(sweep){
+  // 連續漸層遮罩：光帶邊緣平滑過渡，不再一格一格跳
+  y.setTransform(1,0,0,1,0,0);y.globalCompositeOperation='source-over';y.clearRect(0,0,pul.width,pul.height);
+  y.drawImage(lit,0,0);y.globalCompositeOperation='destination-in';
+  const R=BW*1.8,c=sweep*DPR,r=R*DPR,gr=y.createLinearGradient(c-r,0,c+r,0);
+  for(let i=0;i<=12;i++){const u=i/12,d=Math.abs(u*2-1),a=ease(1-d)*.9;gr.addColorStop(u,`rgba(0,0,0,${a.toFixed(3)})`)}
+  y.fillStyle=gr;y.fillRect(0,0,pul.width,pul.height);y.globalCompositeOperation='source-over'}
+const t0=performance.now();
+function frame(now){const t=((now-t0)/1000)/PERIOD;const k=t%2;const u=k<1?k:2-k;   // 0→1→0 來回
+  draw(-BW+ease(u)*(PW+2*BW));if(!reduce)requestAnimationFrame(frame)}
+if(reduce)draw(PW/2);else requestAnimationFrame(frame);
+}
+}
+</script>
+</body>
+</html>

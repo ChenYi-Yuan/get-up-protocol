@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>GET UP PROTOCOL・證件卡／拍立得 串接範例</title>
+<style>
+body{margin:0;background:#111;color:#ddd;font:14px/1.6 system-ui,sans-serif;display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:16px;box-sizing:border-box;min-height:100vh}
+iframe{width:100%;height:70vh;border:1px solid #333;border-radius:8px;background:transparent}
+.panel{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
+button{font:inherit;padding:8px 14px;border-radius:6px;border:1px solid #444;background:#222;color:#eee;cursor:pointer}
+</style>
+</head>
+<body>
+<iframe id="card" src="idcard/index.html?embed=1"></iframe>
+<iframe id="pol" src="polaroid/index.html?embed=1"></iframe>
+<div class="panel">
+  <button id="send">送出體驗者資料</button>
+  <button id="flipB">翻到背面</button>
+  <button id="flipF">翻回正面</button>
+</div>
+<script>
+// 範例：遊戲結束時，把體驗者資料送進兩個元件
+const player={
+  name:'KESTREL',
+  bust:'../samples/bust.png',          // 證件卡左側半身剪影（去背 PNG）
+  body:'../samples/body.png',          // 證件卡右側全身剪影（去背 PNG）
+  photos:['../samples/pose_reach.png','../samples/body.png','../samples/pose_reach.png'],  // 拍立得三格
+};
+const card=document.getElementById('card').contentWindow,pol=document.getElementById('pol').contentWindow;
+document.getElementById('send').onclick=()=>{
+  card.postMessage({type:'getup:set',data:{
+    name:player.name,
+    rows:[['STYLE',player.name+'-07'],['ZONE','LANE 02'],['RANK','AGENT']],
+    stampNo:'NO. 0114-031',bust:player.bust,body:player.body}},'*');
+  pol.postMessage({type:'getup:set',data:{
+    title2:'PROTOCOL_07',sub:['KAOHSIUNG  CG ARK','TNDA INTERACTIVE','AGENT '+player.name],
+    photos:player.photos,labels:[{name:'REACH'},{name:'STAND'},{name:'REACH'}],
+    backFoot:'REC 0114-031 · 2027.01.14'}},'*');
+};
+document.getElementById('flipB').onclick=()=>{for(const w of[card,pol])w.postMessage({type:'getup:flip',face:'back'},'*')};
+document.getElementById('flipF').onclick=()=>{for(const w of[card,pol])w.postMessage({type:'getup:flip',face:'front'},'*')};
+</script>
+</body>
+</html>

@@ -156,67 +156,33 @@
     .tip-card .muscle-tag { font-size: 0.85rem; color: #ff7ae8; }
     .tip-card p { font-size: 1.05rem; line-height: 1.6; color: #e4ffee; }
 
-    /* === 通關拍貼 & 3D 證件卡彈窗 === */
+    /* === 通關拍貼 & 證件卡 iframe 展示彈窗 === */
     .booth-layout {
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 32px;
-      height: 92%;
-      width: min(1140px, 95%);
+      gap: 28px;
+      height: 94%;
+      width: min(1240px, 96%);
     }
     .booth-preview {
-      flex: 1.1;
+      flex: 1.25;
       height: 100%;
       display: flex;
       align-items: center;
       justify-content: center;
-    }
-    #polaroidCanvas {
-      max-height: 100%;
-      width: auto;
-      border-radius: 6px;
-      box-shadow: 0 0 28px rgba(106, 255, 155, 0.28);
-    }
-
-    /* 3D 翻轉證件卡容器 */
-    .idcard-scene {
-      width: min(560px, 100%);
-      aspect-ratio: 1000 / 630;
-      perspective: 1200px;
-      cursor: pointer;
-      display: none;
-    }
-    .idcard-inner {
       position: relative;
+    }
+    .card-iframe {
       width: 100%;
       height: 100%;
-      transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
-      transform-style: preserve-3d;
-    }
-    .idcard-scene.flipped .idcard-inner {
-      transform: rotateY(180deg);
-    }
-    .idcard-face {
-      position: absolute;
-      inset: 0;
-      backface-visibility: hidden;
-      border-radius: 14px;
-      overflow: hidden;
-      box-shadow: 0 0 32px rgba(106, 255, 155, 0.25);
-    }
-    .idcard-face canvas {
-      width: 100%;
-      height: 100%;
-      display: block;
-    }
-    .idcard-face.back {
-      transform: rotateY(180deg);
+      border: 0;
+      background: transparent;
     }
 
     .booth-panel {
-      flex: 0.9;
-      max-width: 450px;
+      flex: 0.85;
+      max-width: 440px;
       background: #06170e;
       border: 1px solid #6aff9b;
       border-radius: 8px;
@@ -264,10 +230,6 @@
     }
     button:hover { background: #1e5239; }
     button.primary { background: #1c5c3b; font-weight: bold; }
-    button.purple { border-color: #d46aff; color: #f0c9ff; background: #29113b; }
-    button.purple:hover { background: #3e1a59; }
-    button.gray { border-color: #9aa5a0; color: #e2e8e5; background: #1f2422; }
-    button.gray:hover { background: #313835; }
 
     label.toggle {
       display: inline-flex;
@@ -341,50 +303,43 @@
       </div>
     </div>
 
-    <!-- 03 / PHOTO BOOTH 通關拍貼 & 證件卡彈窗 -->
+    <!-- 03 / PHOTO BOOTH 通關拍貼 & 證件卡（隊友 iframe 元件） -->
     <div id="boothModal" class="modal-overlay">
       <div class="booth-layout">
         <div class="booth-preview">
-          <!-- 三格拍貼畫布 -->
-          <canvas id="polaroidCanvas" width="720" height="2160"></canvas>
-
-          <!-- 3D 翻轉證件卡 -->
-          <div id="idCardScene" class="idcard-scene" title="點擊卡片翻轉正反面">
-            <div class="idcard-inner">
-              <div class="idcard-face front">
-                <canvas id="idFrontCanvas" width="1000" height="630"></canvas>
-              </div>
-              <div class="idcard-face back">
-                <canvas id="idBackCanvas" width="1000" height="630"></canvas>
-              </div>
-            </div>
-          </div>
+          <iframe
+            id="polaroidFrame"
+            class="card-iframe"
+            src="./getup-cards/polaroid/index.html?embed=1"
+            title="拍立得翻轉預覽"
+          ></iframe>
+          <iframe
+            id="idCardFrame"
+            class="card-iframe"
+            src="./getup-cards/idcard/index.html?embed=1"
+            title="證件卡翻轉預覽"
+            style="display:none;"
+          ></iframe>
         </div>
 
         <div class="booth-panel">
           <h2>03 / PHOTO BOOTH // 通關紀念</h2>
-          <p id="boothDesc">選擇三格拍貼款式或切換「特務證件卡（可點擊 3D 翻轉）」，掃描 QR Code 下載到手機。</p>
+          <p>可直接拖曳卡片 3D 翻轉欣賞雷射銀箔與電路流光（證件卡右側剪影也可拖曳轉身），並掃描 QR Code 下載紀念圖。</p>
 
-          <!-- 成品模式切換 -->
+          <!-- 切換拍貼 / 證件卡 -->
           <div class="btn-group">
-            <button id="tabPolaroidBtn" class="primary" type="button">三格拍貼</button>
+            <button id="tabPolaroidBtn" class="primary" type="button">三格拍立得</button>
             <button id="tabIdCardBtn" type="button">特務證件卡</button>
           </div>
 
-          <!-- 拍貼三色切換 -->
-          <div id="polaroidControls" class="btn-group">
-            <button id="themeGreenBtn" class="primary" type="button">綠款</button>
-            <button id="themePurpleBtn" class="purple" type="button">紫款</button>
-            <button id="themeGrayBtn" class="gray" type="button">灰款</button>
-          </div>
-
-          <!-- 證件卡翻轉控制 -->
-          <div id="idCardControls" class="btn-group" style="display:none;">
-            <button id="flipIdCardBtn" class="primary" type="button">翻轉證件卡（檢視背面）</button>
+          <!-- 控制隊友元件翻面與自動展示 -->
+          <div class="btn-group">
+            <button id="flipCardBtn" type="button">翻轉正反面</button>
+            <button id="toggleAutoBtn" class="primary" type="button">自動旋轉：開</button>
           </div>
 
           <div class="qr-box">
-            <img id="qrImg" alt="個人紀念圖下載 QR Code" crossorigin="anonymous" />
+            <img id="qrImg" alt="個人紀念圖下載 QR Code" />
             <div id="qrStatus" class="qr-status">準備生成個人下載碼...</div>
           </div>
 
@@ -423,6 +378,7 @@
     import { StageBackground } from "./js/stage_bg.js";
     import { GameFlow } from "./js/game.js";
     import { PhotoBooth } from "./js/photobooth.js";
+    import { Stage2Items } from "./js/stage2_items.js";
 
     const canvas = document.getElementById("stage");
     const ctx = canvas.getContext("2d");
@@ -445,15 +401,12 @@
     const continueNextBtn = document.getElementById("continueNextBtn");
 
     const boothModal = document.getElementById("boothModal");
-    const polaroidCanvas = document.getElementById("polaroidCanvas");
-    const idCardScene = document.getElementById("idCardScene");
-    const idFrontCanvas = document.getElementById("idFrontCanvas");
-    const idBackCanvas = document.getElementById("idBackCanvas");
+    const polaroidFrame = document.getElementById("polaroidFrame");
+    const idCardFrame = document.getElementById("idCardFrame");
     const tabPolaroidBtn = document.getElementById("tabPolaroidBtn");
     const tabIdCardBtn = document.getElementById("tabIdCardBtn");
-    const polaroidControls = document.getElementById("polaroidControls");
-    const idCardControls = document.getElementById("idCardControls");
-    const flipIdCardBtn = document.getElementById("flipIdCardBtn");
+    const flipCardBtn = document.getElementById("flipCardBtn");
+    const toggleAutoBtn = document.getElementById("toggleAutoBtn");
     const qrImg = document.getElementById("qrImg");
     const qrStatus = document.getElementById("qrStatus");
 
@@ -462,10 +415,12 @@
     const renderer = new SilhouetteRenderer(canvas);
     const stageBg = new StageBackground(canvas.width, canvas.height);
     const booth = new PhotoBooth();
+    const stage2Items = new Stage2Items();
     let sensorMode = "ws";
+    let latestSensorData = null;
 
     const game = new GameFlow({
-      onCapture: (slotIndex) => booth.capture(slotIndex, canvas),
+      onCapture: (slotIndex) => booth.capture(slotIndex, canvas, latestSensorData),
       onStageClear: (stageId, sensorData) => {
         if (stageId === 5) renderer.triggerExplosion(sensorData);
         else renderer.triggerClearPulse(sensorData?.joints);
@@ -498,34 +453,30 @@
     document.getElementById("coverWsBtn").addEventListener("click", () => enterFromCover("ws"));
     document.getElementById("coverWebBtn").addEventListener("click", () => enterFromCover("web"));
 
-    // === Photo Booth 繪製與上傳 ===
+    // === Photo Booth 視圖與隊友 iframe 同步 ===
+    function activeFrameWin() {
+      return booth.mode === "polaroid" ? polaroidFrame.contentWindow : idCardFrame.contentWindow;
+    }
+
     function updateBoothViewUI() {
       const isPolaroid = booth.mode === "polaroid";
-      polaroidCanvas.style.display = isPolaroid ? "block" : "none";
-      idCardScene.style.display = isPolaroid ? "none" : "block";
-      polaroidControls.style.display = isPolaroid ? "flex" : "none";
-      idCardControls.style.display = isPolaroid ? "none" : "flex";
-
+      polaroidFrame.style.display = isPolaroid ? "block" : "none";
+      idCardFrame.style.display = isPolaroid ? "none" : "block";
       tabPolaroidBtn.classList.toggle("primary", isPolaroid);
       tabIdCardBtn.classList.toggle("primary", !isPolaroid);
-      idCardScene.classList.toggle("flipped", booth.idFlipped);
-      flipIdCardBtn.textContent = booth.idFlipped ? "翻轉證件卡（回到正面）" : "翻轉證件卡（檢視背面）";
+      toggleAutoBtn.textContent = booth.autoRotate ? "自動旋轉：開" : "自動旋轉：關";
+      toggleAutoBtn.classList.toggle("primary", booth.autoRotate);
     }
 
     async function refreshBoothAndUpload() {
       updateBoothViewUI();
-      booth.renderPolaroid(polaroidCanvas);
-      booth.renderIdFront(idFrontCanvas);
-      booth.renderIdBack(idBackCanvas);
+      booth.syncToIframes(polaroidFrame.contentWindow, idCardFrame.contentWindow, game.totalElapsed);
 
       qrImg.style.display = "none";
       qrStatus.textContent = "正在上傳並生成個人 QR Code...";
 
-      const res = await booth.uploadCurrentAndGetUrl(polaroidCanvas, idFrontCanvas);
+      const res = await booth.uploadCurrentAndGetUrl();
       if (res.ok) {
-        qrImg.onload = () => {
-          booth.renderIdBack(idBackCanvas, qrImg);
-        };
         qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(res.url)}`;
         qrImg.style.display = "block";
         qrStatus.textContent = "請用手機相機掃描下載，分享你的覺醒打卡！";
@@ -536,7 +487,6 @@
 
     function openPhotoBooth() {
       booth.mode = "polaroid";
-      booth.idFlipped = false;
       boothModal.classList.add("show");
       refreshBoothAndUpload();
     }
@@ -549,7 +499,7 @@
       game.reset();
     }
 
-    // === Photo Booth 互動按鈕 ===
+    // === Photo Booth 按鈕 ===
     tabPolaroidBtn.addEventListener("click", () => {
       booth.mode = "polaroid";
       refreshBoothAndUpload();
@@ -557,33 +507,25 @@
 
     tabIdCardBtn.addEventListener("click", () => {
       booth.mode = "idcard";
-      booth.idFlipped = false;
       refreshBoothAndUpload();
     });
 
-    function toggleIdFlip() {
-      booth.idFlipped = !booth.idFlipped;
+    flipCardBtn.addEventListener("click", () => {
+      booth.autoRotate = false;
       updateBoothViewUI();
-    }
-    flipIdCardBtn.addEventListener("click", toggleIdFlip);
-    idCardScene.addEventListener("click", toggleIdFlip);
-
-    document.getElementById("themeGreenBtn").addEventListener("click", () => {
-      booth.theme = "green";
-      refreshBoothAndUpload();
-    });
-    document.getElementById("themePurpleBtn").addEventListener("click", () => {
-      booth.theme = "purple";
-      refreshBoothAndUpload();
-    });
-    document.getElementById("themeGrayBtn").addEventListener("click", () => {
-      booth.theme = "gray";
-      refreshBoothAndUpload();
+      const win = activeFrameWin();
+      if (win) win.postMessage({ type: "getup:flip" }, "*");
     });
 
-    document.getElementById("downloadLocalBtn").addEventListener("click", () => {
-      booth.downloadLocal(polaroidCanvas, idFrontCanvas, idBackCanvas);
+    toggleAutoBtn.addEventListener("click", () => {
+      booth.autoRotate = !booth.autoRotate;
+      updateBoothViewUI();
+      for (const f of [polaroidFrame, idCardFrame]) {
+        if (f.contentWindow) f.contentWindow.postMessage({ type: "getup:auto", on: booth.autoRotate }, "*");
+      }
     });
+
+    document.getElementById("downloadLocalBtn").addEventListener("click", () => booth.downloadLocal());
 
     document.getElementById("retryUploadBtn").addEventListener("click", () => {
       booth.uploadedUrls = {};
@@ -655,6 +597,8 @@
       const timeSec = now * 0.001;
 
       const data = sensorMode === "web" ? webSensor.latest : client.latest;
+      latestSensorData = data;
+
       const coverHidden = coverOverlay.classList.contains("hidden");
       game.update(dt, data, coverHidden);
 
@@ -664,6 +608,11 @@
       const bgCanvas = curStageId ? stageBg.getCanvas(curStageId, timeSec) : null;
 
       renderer.render(data, timeSec, bgCanvas);
+      const isStage2 = game.phase === "STAGE" && game.currentStage().id === 2;
+      const itemEval = stage2Items.update(dt, data?.joints, canvas.width, canvas.height, isStage2);
+      if (isStage2 || stage2Items.shards.length > 0) {
+      stage2Items.render(ctx, timeSec, itemEval);
+      }
 
       if (game.phase === "SCANNING") {
         const scanY = canvas.height * (1 - game.progress / 100);
@@ -695,7 +644,7 @@
         stageInst.textContent = "請站立於鏡頭中央，系統正在掃描你的身體輪廓";
       } else if (game.phase === "DONE") {
         stageTitle.textContent = "PROTOCOL COMPLETE // 喚醒成功";
-        stageInst.textContent = "請掃描畫面上的 QR Code 下載你的紀念拍貼或證件卡";
+        stageInst.textContent = "請拖曳卡片翻轉預覽，或掃描 QR Code 下載紀念圖";
       } else {
         stageTitle.textContent = `第 ${stage.id} 關：${stage.title} (${stage.code})`;
         stageInst.textContent = stage.instruction;
