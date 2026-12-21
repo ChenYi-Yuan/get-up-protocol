@@ -1,287 +1,269 @@
-// === Cloudinary 免費圖床設定（要讓手機掃 QR Code 下載時再填入） ===
-const CLOUDINARY_CLOUD_NAME = "i3ecanqd";     // 例: "dxyz12345"
-const CLOUDINARY_UPLOAD_PRESET = "u6x0s7km";  // 例: "getup_unsigned"
+// === 請填入你的 Cloudinary 設定（Unsigned Upload Preset）===
+const CLOUD_NAME = "i3ecanqd";
+const UPLOAD_PRESET = "u6x0s7km";
 
-const THEMES = {
-  green: {
-    bg: "#05140c",
-    border: "#6aff9b",
-    accent: "#8bff4d",
-    sub: "#a8f5c2",
-    panelBg: "#020905",
-    label: "MATRIX GREEN"
+const ASSETS = {
+  polaroid: {
+    green: "./assets/polaroid_green.png",
+    purple: "./assets/polaroid_purple.png",
+    gray: "./assets/polaroid_gray.png"
   },
-  purple: {
-    bg: "#12061c",
-    border: "#d46aff",
-    accent: "#ff52e5",
-    sub: "#e6b8ff",
-    panelBg: "#08020d",
-    label: "CYBER PURPLE"
-  }
+  idFront: "./assets/id_front.png",
+  idBack: "./assets/id_back.png"
 };
 
-const SLOT_LABELS = [
-  "01 // RESIDUAL SCAN",
-  "02 // SYSTEM STRETCH",
-  "03 // MATRIX BREAK"
+// 三格拍貼各格的相對比例座標 (x, y, w, h) 與斜切角大小
+const POLAROID_SLOTS = [
+  { x: 0.168, y: 0.104, w: 0.770, h: 0.258, cut: 0.045 }, // photo_01
+  { x: 0.174, y: 0.376, w: 0.768, h: 0.264, cut: 0.045 }, // photo_02
+  { x: 0.184, y: 0.650, w: 0.764, h: 0.260, cut: 0.045 }  // photo_03
 ];
+
+// 證件卡正面左側頭像區相對比例座標（避開底部 OSPREY 字樣）
+const ID_AVATAR_BOX = { x: 0.042, y: 0.068, w: 0.348, h: 0.640 };
+
+// 證件卡背面右下角 QR Code 區相對比例座標
+const ID_QR_BOX = { x: 0.772, y: 0.630, w: 0.098, h: 0.145 };
+
+function loadImg(src) {
+  const img = new Image();
+  img.crossOrigin = "anonymous";
+  img.src = src;
+  return img;
+}
 
 export class PhotoBooth {
   constructor() {
-    this.shots = [null, null, null]; // 存放 3 個離屏 canvas
-    this.theme = "green";            // "green" | "purple"
-    this.side = "front";             // "front" | "back"
-    this.uploadedUrls = { green: null, purple: null };
+    this.mode = "polaroid"; // "polaroid" | "idcard"
+    this.theme = "green";   // "green" | "purple" | "gray"
+    this.idFlipped = false;
+
+    this.captures = [null, null, null]; // 3 個抓拍離屏 canvas
+    this.uploadedUrls = {};             // 快取已上傳的網址，避免重複上傳
+    this.qrImageCache = {};             // 快取 QR Image 供證件卡背面繪製
+
+    this.imgs = {
+      polaroid: {
+        green: loadImg(ASSETS.polaroid.green),
+        purple: loadImg(ASSETS.polaroid.purple),
+        gray: loadImg(ASSETS.polaroid.gray)
+      },
+      idFront: loadImg(ASSETS.idFront),
+      idBack: loadImg(ASSETS.idBack)
+    };
   }
 
   reset() {
-    this.shots = [null, null, null];
-    this.side = "front";
-    this.uploadedUrls = { green: null, purple: null };
+    this.captures = [null, null, null];
+    this.uploadedUrls = {};
+    this.idFlipped = false;
   }
 
   /**
-   * 從主舞台 canvas 擷取中央人物區域（避免 2:1 兩側黑邊過多）
-   * slotIndex: 0=初次掃描, 1=伸展闖關, 2=最後一拳
+   * 抓拍主舞台畫面到第 slotIndex 格 (0, 1, 2)
    */
-  capture(slotIndex, stageCanvas) {
+  capture(slotIndex, sourceCanvas) {
     if (slotIndex < 0 || slotIndex > 2) return;
-
     const snap = document.createElement("canvas");
-    snap.width = 640;
-    snap.height = 420;
-    const sctx = snap.getContext("2d");
-
-    // 從 1920x960 中央裁切 1360x892（與 640x420 同比例）
-    const cropW = stageCanvas.width * 0.71;
-    const cropH = cropW * (snap.height / snap.width);
-    const sx = (stageCanvas.width - cropW) * 0.5;
-    const sy = Math.max(0, (stageCanvas.height - cropH) * 0.5);
-
-    sctx.fillStyle = "#040806";
-    sctx.fillRect(0, 0, snap.width, snap.height);
-    sctx.drawImage(stageCanvas, sx, sy, cropW, cropH, 0, 0, snap.width, snap.height);
-
-    this.shots[slotIndex] = snap;
-    // 有新照片時清空舊上傳快取
-    this.uploadedUrls = { green: null, purple: null };
+    snap.width = sourceCanvas.width;
+    snap.height = sourceCanvas.height;
+    snap.getContext("2d").drawImage(sourceCanvas, 0, 0);
+    this.captures[slotIndex] = snap;
   }
 
   /**
-   * 繪製三格拍貼到指定 canvas（固定 720x1560 拍貼比例）
+   * 裁切並居中滿版繪製（cover 模式）
    */
-  renderCard(targetCanvas, elapsedSec = 0) {
-    const W = 720;
-    const H = 1560;
-    if (targetCanvas.width !== W || targetCanvas.height !== H) {
-      targetCanvas.width = W;
-      targetCanvas.height = H;
-    }
+  _drawCover(ctx, src, dx, dy, dw, dh) {
+    const sw = src.width || src.naturalWidth;
+    const sh = src.height || src.naturalHeight;
+    if (!sw || !sh) return;
 
+    const srcRatio = sw / sh;
+    const dstRatio = dw / dh;
+    let sx = 0, sy = 0, cw = sw, ch = sh;
+
+    if (srcRatio > dstRatio) {
+      cw = sh * dstRatio;
+      sx = (sw - cw) * 0.5;
+    } else {
+      ch = sw / dstRatio;
+      sy = (sh - ch) * 0.5;
+    }
+    ctx.drawImage(src, sx, sy, cw, ch, dx, dy, dw, dh);
+  }
+
+  /**
+   * 繪製斜切角多邊形裁切路徑
+   */
+  _clipChamferRect(ctx, x, y, w, h, cut) {
+    ctx.beginPath();
+    ctx.moveTo(x + cut, y);
+    ctx.lineTo(x + w - cut, y);
+    ctx.lineTo(x + w, y + cut);
+    ctx.lineTo(x + w, y + h - cut);
+    ctx.lineTo(x + w - cut, y + h);
+    ctx.lineTo(x + cut, y + h);
+    ctx.lineTo(x, y + h - cut);
+    ctx.lineTo(x, y + cut);
+    ctx.closePath();
+    ctx.clip();
+  }
+
+  /**
+   * 繪製三格拍貼（720 x 2160 比例自動貼合底圖）
+   */
+  renderPolaroid(targetCanvas) {
     const ctx = targetCanvas.getContext("2d");
-    const t = THEMES[this.theme] || THEMES.green;
+    const w = targetCanvas.width;
+    const h = targetCanvas.height;
 
-    if (this.side === "back") {
-      this._renderBackCircuit(ctx, W, H, t);
-      return;
+    ctx.fillStyle = "#040806";
+    ctx.fillRect(0, 0, w, h);
+
+    const frameImg = this.imgs.polaroid[this.theme];
+    if (frameImg && frameImg.complete && frameImg.naturalWidth > 0) {
+      ctx.drawImage(frameImg, 0, 0, w, h);
     }
 
-    // === 正面三格拍貼 ===
-    ctx.fillStyle = t.bg;
-    ctx.fillRect(0, 0, W, H);
+    // 將 3 張抓拍依序裁切貼入 photo_01 ~ photo_03
+    POLAROID_SLOTS.forEach((slot, idx) => {
+      const snap = this.captures[idx] || this.captures[0];
+      const sx = slot.x * w;
+      const sy = slot.y * h;
+      const sw = slot.w * w;
+      const sh = slot.h * h;
+      const cut = slot.cut * w;
 
-    // 外框雙線
-    ctx.strokeStyle = t.border;
-    ctx.lineWidth = 4;
-    ctx.strokeRect(18, 18, W - 36, H - 36);
-    ctx.strokeStyle = `${t.border}55`;
-    ctx.lineWidth = 1;
-    ctx.strokeRect(28, 28, W - 56, H - 56);
+      ctx.save();
+      this._clipChamferRect(ctx, sx, sy, sw, sh, cut);
+      ctx.fillStyle = "#06110a";
+      ctx.fillRect(sx, sy, sw, sh);
 
-    // 頂部標題區
-    ctx.fillStyle = t.accent;
-    ctx.font = 'bold 30px "Courier New", monospace';
-    ctx.textAlign = "center";
-    ctx.fillText("GET UP PROTOCOL", W * 0.5, 76);
-
-    ctx.fillStyle = t.sub;
-    ctx.font = '16px "Courier New", monospace';
-    ctx.fillText(`03 / PHOTO BOOTH  //  ${t.label}`, W * 0.5, 106);
-
-    // 三格照片區
-    const frameX = 48;
-    const frameW = W - 96; // 624
-    const frameH = 408;
-    const gap = 24;
-    let curY = 132;
-
-    for (let i = 0; i < 3; i++) {
-      ctx.fillStyle = t.panelBg;
-      ctx.fillRect(frameX, curY, frameW, frameH);
-
-      if (this.shots[i]) {
-        ctx.drawImage(this.shots[i], frameX, curY, frameW, frameH);
+      if (snap) {
+        this._drawCover(ctx, snap, sx, sy, sw, sh);
       } else {
-        ctx.fillStyle = `${t.sub}66`;
-        ctx.font = '20px "Courier New", monospace';
+        ctx.fillStyle = "#6aff9b";
+        ctx.font = "bold 28px monospace";
         ctx.textAlign = "center";
-        ctx.fillText("[ NO CAPTURE ]", frameX + frameW * 0.5, curY + frameH * 0.5);
+        ctx.fillText(`PHOTO_0${idx + 1}`, sx + sw / 2, sy + sh / 2);
       }
-
-      // 照片邊框與左下標籤
-      ctx.strokeStyle = t.border;
-      ctx.lineWidth = 2;
-      ctx.strokeRect(frameX, curY, frameW, frameH);
-
-      ctx.fillStyle = "rgba(0, 0, 0, 0.72)";
-      ctx.fillRect(frameX + 8, curY + frameH - 34, 240, 26);
-      ctx.fillStyle = t.accent;
-      ctx.font = 'bold 15px "Courier New", monospace';
-      ctx.textAlign = "left";
-      ctx.fillText(SLOT_LABELS[i], frameX + 16, curY + frameH - 16);
-
-      curY += frameH + gap;
-    }
-
-    // 底部通關資訊
-    const nowStr = new Date().toLocaleDateString("zh-TW");
-    ctx.fillStyle = t.border;
-    ctx.font = 'bold 20px "Courier New", monospace';
-    ctx.textAlign = "center";
-    ctx.fillText("STATUS: AWAKE // SLEEP MODE OVERRIDDEN", W * 0.5, H - 82);
-
-    ctx.fillStyle = t.sub;
-    ctx.font = '16px "Courier New", monospace';
-    ctx.fillText(`DATE: ${nowStr}   |   TIME: ${elapsedSec.toFixed(1)}s`, W * 0.5, H - 50);
+      ctx.restore();
+    });
   }
 
   /**
-   * 背面：電路紋理預覽（之後美術給圖可直接替換）
+   * 繪製證件卡正面（左側自動套入體驗者剪影）
    */
-  _renderBackCircuit(ctx, W, H, t) {
-    ctx.fillStyle = t.bg;
-    ctx.fillRect(0, 0, W, H);
+  renderIdFront(targetCanvas) {
+    const ctx = targetCanvas.getContext("2d");
+    const w = targetCanvas.width;
+    const h = targetCanvas.height;
 
-    // 繪製程序化電路走線與焊點
-    ctx.strokeStyle = `${t.border}44`;
-    ctx.lineWidth = 2;
+    ctx.fillStyle = "#111";
+    ctx.fillRect(0, 0, w, h);
 
-    const cols = 12;
-    const rows = 26;
-    const stepX = W / cols;
-    const stepY = H / rows;
-
-    for (let r = 1; r < rows; r++) {
-      for (let c = 1; c < cols; c++) {
-        const seed = Math.sin(c * 19.1 + r * 73.7) * 10000;
-        const frac = seed - Math.floor(seed);
-        const x = c * stepX;
-        const y = r * stepY;
-
-        ctx.beginPath();
-        ctx.moveTo(x, y);
-        if (frac < 0.33) {
-          ctx.lineTo(x + stepX, y);
-          ctx.lineTo(x + stepX + 16, y + 16);
-        } else if (frac < 0.66) {
-          ctx.lineTo(x, y + stepY);
-          ctx.lineTo(x - 16, y + stepY + 16);
-        } else {
-          ctx.lineTo(x + stepX * 0.5, y + stepY * 0.5);
-        }
-        ctx.stroke();
-
-        if (frac > 0.72) {
-          ctx.fillStyle = `${t.accent}88`;
-          ctx.beginPath();
-          ctx.arc(x, y, 4, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
+    const img = this.imgs.idFront;
+    if (img && img.complete && img.naturalWidth > 0) {
+      ctx.drawImage(img, 0, 0, w, h);
     }
 
-    // 中央徽章框
-    ctx.fillStyle = `${t.bg}ee`;
-    ctx.strokeStyle = t.border;
-    ctx.lineWidth = 3;
-    ctx.fillRect(110, H * 0.5 - 120, W - 220, 240);
-    ctx.strokeRect(110, H * 0.5 - 120, W - 220, 240);
+    // 優先取第 2 張（伸展）或第 1 張（掃描）剪影填入左側頭像區
+    const snap = this.captures[1] || this.captures[0] || this.captures[2];
+    if (snap) {
+      const ax = ID_AVATAR_BOX.x * w;
+      const ay = ID_AVATAR_BOX.y * h;
+      const aw = ID_AVATAR_BOX.w * w;
+      const ah = ID_AVATAR_BOX.h * h;
 
-    ctx.fillStyle = t.accent;
-    ctx.font = 'bold 34px "Courier New", monospace';
-    ctx.textAlign = "center";
-    ctx.fillText("GET UP PROTOCOL", W * 0.5, H * 0.5 - 32);
-
-    ctx.fillStyle = t.sub;
-    ctx.font = '18px "Courier New", monospace';
-    ctx.fillText("CIRCUIT BACKSIDE PREVIEW", W * 0.5, H * 0.5 + 14);
-    ctx.fillText("SYSTEM REBOOT VERIFIED", W * 0.5, H * 0.5 + 52);
-
-    ctx.strokeStyle = t.border;
-    ctx.lineWidth = 4;
-    ctx.strokeRect(18, 18, W - 36, H - 36);
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(ax, ay, aw, ah);
+      ctx.clip();
+      ctx.fillStyle = "#06110a";
+      ctx.fillRect(ax, ay, aw, ah);
+      this._drawCover(ctx, snap, ax, ay, aw, ah);
+      ctx.restore();
+    }
   }
 
   /**
-   * 強制產出「正面」拍貼 PNG Blob（確保上傳與下載的都是正面照片）
+   * 繪製證件卡背面（右下角自動替換為個人下載 QR Code）
    */
-  async exportFrontBlob(elapsedSec = 0) {
-    const offscreen = document.createElement("canvas");
-    const prevSide = this.side;
-    this.side = "front";
-    this.renderCard(offscreen, elapsedSec);
-    this.side = prevSide;
+  renderIdBack(targetCanvas, qrImgEl = null) {
+    const ctx = targetCanvas.getContext("2d");
+    const w = targetCanvas.width;
+    const h = targetCanvas.height;
 
-    return new Promise((resolve) => offscreen.toBlob(resolve, "image/png"));
+    ctx.fillStyle = "#111";
+    ctx.fillRect(0, 0, w, h);
+
+    const img = this.imgs.idBack;
+    if (img && img.complete && img.naturalWidth > 0) {
+      ctx.drawImage(img, 0, 0, w, h);
+    }
+
+    if (qrImgEl && qrImgEl.complete && qrImgEl.naturalWidth > 0) {
+      const qx = ID_QR_BOX.x * w;
+      const qy = ID_QR_BOX.y * h;
+      const qw = ID_QR_BOX.w * w;
+      const qh = ID_QR_BOX.h * h;
+
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(qx - 4, qy - 4, qw + 8, qh + 8);
+      ctx.drawImage(qrImgEl, qx, qy, qw, qh);
+    }
   }
 
   /**
-   * 上傳到 Cloudinary 並回傳公開圖片網址
+   * 上傳目前選擇的成品（拍貼或證件卡正面）到 Cloudinary 並回傳下載網址
    */
-  async uploadFrontAndGetUrl(elapsedSec = 0) {
-    if (this.uploadedUrls[this.theme]) {
-      return { ok: true, url: this.uploadedUrls[this.theme] };
+  async uploadCurrentAndGetUrl(polaroidCanvas, idFrontCanvas) {
+    const cacheKey = this.mode === "polaroid" ? `polaroid_${this.theme}` : "idcard_front";
+    if (this.uploadedUrls[cacheKey]) {
+      return { ok: true, url: this.uploadedUrls[cacheKey] };
     }
 
-    if (!CLOUDINARY_CLOUD_NAME || !CLOUDINARY_UPLOAD_PRESET) {
-      return {
-        ok: false,
-        reason: "尚未填入 Cloudinary 設定（目前為本機預覽，可直接點下方下載 PNG）"
-      };
+    if (!CLOUD_NAME || CLOUD_NAME.includes("你的_")) {
+      return { ok: false, reason: "尚未設定 Cloudinary CLOUD_NAME / UPLOAD_PRESET" };
     }
 
-    const blob = await this.exportFrontBlob(elapsedSec);
-    const formData = new FormData();
-    formData.append("file", blob, `getup_${this.theme}_${Date.now()}.png`);
-    formData.append("upload_preset", CLOUDINARY_UPLOAD_PRESET);
+    const sourceCanvas = this.mode === "polaroid" ? polaroidCanvas : idFrontCanvas;
+    const dataUrl = sourceCanvas.toDataURL("image/png");
 
     try {
-      const res = await fetch(
-        `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`,
-        { method: "POST", body: formData }
-      );
-      const json = await res.json();
-      if (!res.ok || !json.secure_url) {
-        return { ok: false, reason: json.error?.message || "上傳失敗" };
+      const formData = new FormData();
+      formData.append("file", dataUrl);
+      formData.append("upload_preset", UPLOAD_PRESET);
+
+      const resp = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`, {
+        method: "POST",
+        body: formData
+      });
+      const json = await resp.json();
+
+      if (json.secure_url) {
+        this.uploadedUrls[cacheKey] = json.secure_url;
+        return { ok: true, url: json.secure_url };
       }
-      this.uploadedUrls[this.theme] = json.secure_url;
-      return { ok: true, url: json.secure_url };
+      return { ok: false, reason: `上傳失敗：${json.error?.message || "未知錯誤"}` };
     } catch (err) {
-      return { ok: false, reason: `網路連線失敗：${err.message}` };
+      return { ok: false, reason: `網路錯誤，請改用本機下載 PNG` };
     }
   }
 
-  /**
-   * 本機備援下載 PNG
-   */
-  async downloadLocal(elapsedSec = 0) {
-    const blob = await this.exportFrontBlob(elapsedSec);
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `GET_UP_PROTOCOL_${this.theme}.png`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  downloadLocal(polaroidCanvas, idFrontCanvas, idBackCanvas) {
+    let target = polaroidCanvas;
+    let filename = `GET_UP_PROTOCOL_polaroid_${this.theme}.png`;
+
+    if (this.mode === "idcard") {
+      target = this.idFlipped ? idBackCanvas : idFrontCanvas;
+      filename = `GET_UP_PROTOCOL_passcard_${this.idFlipped ? "back" : "front"}.png`;
+    }
+
+    const link = document.createElement("a");
+    link.download = filename;
+    link.href = target.toDataURL("image/png");
+    link.click();
   }
 }

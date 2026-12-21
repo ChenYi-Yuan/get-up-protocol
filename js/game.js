@@ -32,7 +32,7 @@ export const STAGES = [
     id: 4,
     code: "04 // DECRYPT",
     title: "密碼解鎖",
-    instruction: "雙臂向兩側大幅度伸展後，再向前合掌（重複 2 次）",
+    instruction: "雙臂向兩側大幅度伸展後，再向前合掌（重複 4 次）",
     targetMuscles: "胸大肌與肩胛內收",
     duration: 15,
     tip: "密碼驗證通過！開胸與內收能喚醒前側肌群，立刻把久坐縮著的身體推回舒展狀態。"
@@ -48,15 +48,16 @@ export const STAGES = [
   }
 ];
 
-const AUTO_START_SEC = 1.5;      // 雙手張開超過肩膀 1.5 秒自動開始
-const TIP_AUTO_NEXT_SEC = 3.0;   // 第 1~4 關結束後 3 秒自動下一關
+const AUTO_START_SEC = 1.5;        // 雙手張開超過肩膀 1.5 秒自動開始
+const TIP_AUTO_NEXT_SEC = 3.0;     // 第 1~4 關結束後 3 秒自動下一關
 const LAST_TIP_TO_BOOTH_SEC = 5.0; // 第 5 關結束後 5 秒自動進拍貼
 
 export class GameFlow {
-  constructor({ onCapture, onComplete } = {}) {
+  constructor({ onCapture, onComplete, onStageClear } = {}) {
     this.judge = new PoseJudge();
     this.onCapture = onCapture || (() => {});
     this.onComplete = onComplete || (() => {});
+    this.onStageClear = onStageClear || (() => {});
 
     this.phase = "IDLE"; // IDLE | SCANNING | STAGE | TIP | DONE
     this.stageIdx = 0;
@@ -245,6 +246,7 @@ export class GameFlow {
         if (stage.id === 2) this._triggerCapture(1);
         if (stage.id === 5) this._triggerCapture(2);
 
+        this.onStageClear(stage.id, sensorData);
         this.phase = "TIP";
         this.phaseTimer = 0;
       }
