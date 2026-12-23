@@ -12,6 +12,7 @@ export class SensorClient {
       source: "none",
       has_person: false,
       joints: {},
+      hands: [],     // 新增：雙手 21 點座標陣列（供第 4 關 TNDA 判定）
       maskW: 0,
       maskH: 0,
       maskBits: null // Uint8Array(w * h)，值為 0 或 1
@@ -32,6 +33,7 @@ export class SensorClient {
         this.latest.source = data.source || "unknown";
         this.latest.has_person = Boolean(data.has_person);
         this.latest.joints = data.joints || {};
+        this.latest.hands = data.hands || [];
 
         if (data.mask && data.mask.data) {
           this.latest.maskW = data.mask.w;
@@ -53,6 +55,7 @@ export class SensorClient {
     this.ws.addEventListener("close", () => {
       this.connected = false;
       this.latest.has_person = false;
+      this.latest.hands = [];
       setTimeout(() => this.connect(), 1500);
     });
 

@@ -32,10 +32,10 @@ export const STAGES = [
     id: 4,
     code: "04 // DECRYPT",
     title: "密碼解鎖",
-    instruction: "依照畫面 4 拍密碼指示：左送 → 右送 → 雙手大開 → 雙手高舉",
-    targetMuscles: "胸大肌與肩胛內收",
-    duration: 15,
-    tip: "密碼驗證通過！開胸與內收能喚醒前側肌群，立刻把久坐縮著的身體推回舒展狀態。"
+    instruction: "面向鏡頭，用雙手依序比出密碼手勢：T → N → D → A",
+    targetMuscles: "前臂 / 手腕與上肢協調",
+    duration: 20,
+    tip: "密碼驗證通過！精準控制雙手與上肢肌群，能有效舒緩長期打字與滑手機的手部僵硬。"
   },
   {
     id: 5,
@@ -48,7 +48,7 @@ export const STAGES = [
   }
 ];
 
-const AUTO_START_SEC = 1.5;        // 雙手張開超過肩膀 1.5 秒自動開始
+const AUTO_START_SEC = 2.0; // 雙手比出開場三角形手勢維持 2 秒自動開始
 const TIP_AUTO_NEXT_SEC = 3.0;     // 第 1~4 關結束後 3 秒自動下一關
 const LAST_TIP_TO_BOOTH_SEC = 5.0; // 第 5 關結束後 5 秒自動進拍貼
 
@@ -176,21 +176,37 @@ export class GameFlow {
     }
   }
 
-  _checkArmsWideOpen(joints) {
-    if (!joints || !joints.l_shoulder || !joints.r_shoulder || !joints.l_wrist || !joints.r_wrist) {
-      return false;
-    }
-    const ls = joints.l_shoulder;
-    const rs = joints.r_shoulder;
-    const lw = joints.l_wrist;
-    const rw = joints.r_wrist;
+  _checkTriangleLockGesture(hands) {
+    if (!hands || hands.length < 2) return { ok: false, count: hands?.length || 0 };
 
-    const sw = Math.hypot(ls[0] - rs[0], ls[1] - rs[1]);
-    if (sw < 0.05) return false;
+    const h1 = hands[0];
+    const h2 = hands[1];
+    const [L, R] = h1[9][0] < h2[9][0] ? [h1, h2] : [h2, h1];
 
-    const wristDist = Math.hypot(lw[0] - rw[0], lw[1] - rw[1]);
-    // 雙手腕距離大於 1.65 倍肩寬，即判定為「雙手張開超過肩膀」
-    return wristDist > sw * 1.65;
+    const dist2 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    const scale = Math.max(dist2(L[0], L[9]), dist2(R[0], R[9]), 0.05);
+
+    // 1. 雙手食指尖 (8) 相接，且形成上窄下寬的三角形 (食指指根 5 的距離 > 指尖 8)
+    const tipDist = dist2(L[8], R[8]);
+    const mcpDist = dist2(L[5], R[5]);
+    const tipsTouch = tipDist < scale * 0.75;
+    const isTriangle = mcpDist > tipDist * 1.25 && mcpDist < scale * 2.2;
+
+    // 2. 雙手食指伸直向上（指尖 8 高於指節 6 與指根 5）
+    const lIndexUp = L[8][1] < L[6][1] && L[6][1] < L[5][1];
+    const rIndexUp = R[8][1] < R[6][1] && R[6][1] < R[5][1];
+
+    // 3. 其餘三指扣合在食指下方（中指 12、無名指 16、小指 20 的 y 都低於食指尖 8）
+    const lOthersLower = L[12][1] > L[8][1] + scale * 0.25 && L[16][1] > L[8][1] + scale * 0.25;
+    const rOthersLower = R[12][1] > R[8][1] + scale * 0.25 && R[16][1] > R[8][1] + scale * 0.25;
+
+    // 4. 雙手掌心 (9) 靠在一起（代表有交扣動作，而非遠距離比劃）
+    const palmsClose = dist2(L[9], R[9]) < scale * 2.0;
+
+    return {
+      ok: tipsTouch && isTriangle && lIndexUp && rIndexUp && lOthersLower && rOthersLower && palmsClose,
+      count: 2
+    };
   }
 
   update(dt, sensorData, allowAutoStart = true) {
@@ -200,12 +216,13 @@ export class GameFlow {
 
     if (this.phase === "DONE") return;
 
-    // === 待機階段：偵測雙手張開超過肩膀 1.5 秒自動開始 ===
+    // === 待機階段：雙手食指成三角形、其餘三指交扣，維持 3 秒自動開始 ===
     if (this.phase === "IDLE") {
-      if (allowAutoStart && sensorData.has_person && this._checkArmsWideOpen(sensorData.joints)) {
+      const check = allowAutoStart ? this._checkTriangleLockGesture(sensorData?.hands) : { ok: false, count: 0 };
+      if (check.ok) {
         this.autoStartHold = Math.min(AUTO_START_SEC, this.autoStartHold + dt);
         this.progress = Math.round((this.autoStartHold / AUTO_START_SEC) * 100);
-        this.statusText = `偵測到雙手張開！維持啟動中 (${this.autoStartHold.toFixed(1)}s / ${AUTO_START_SEC.toFixed(1)}s)`;
+        this.statusText = `手勢鎖定中！請維持不動 (${this.autoStartHold.toFixed(1)}s / ${AUTO_START_SEC.toFixed(1)}s)`;
 
         if (this.autoStartHold >= AUTO_START_SEC) {
           this.start();
@@ -213,7 +230,7 @@ export class GameFlow {
       } else {
         this.autoStartHold = Math.max(0, this.autoStartHold - dt * 0.8);
         this.progress = Math.round((this.autoStartHold / AUTO_START_SEC) * 100);
-        this.statusText = "雙手向兩側張開超過肩膀 1.5 秒即可自動開始（或點擊下方按鈕）";
+        this.statusText = `雙手食指尖相接成三角形、其餘三指交扣維持 ${AUTO_START_SEC} 秒啟動 (${check.count}/2 隻手)`;
       }
       return;
     }
@@ -237,7 +254,7 @@ export class GameFlow {
     // === 關卡互動階段 ===
     if (this.phase === "STAGE") {
       const stage = this.currentStage();
-      const res = this.judge.evaluate(stage.id, sensorData.joints, dt);
+      const res = this.judge.evaluate(stage.id, sensorData?.joints, dt, sensorData?.hands);
       this.progress = res.progress;
       this.statusText = res.statusText;
       if (res.punchHit) this.punchFlash = 1;

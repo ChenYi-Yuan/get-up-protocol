@@ -10,14 +10,13 @@
     body {
       background: #020403;
       color: #6aff9b;
-      font-family: "Courier New", Consolas, monospace;
+      font-family: "Courier New", Consolas, "Microsoft JhengHei", monospace;
       width: 100vw;
       height: 100vh;
-      display: flex;
-      flex-direction: column;
+      display: grid;
+      grid-template-rows: 1fr 7fr 2fr; /* 上 1 : 中 7 : 下 2 */
+      justify-items: center;
       align-items: center;
-      justify-content: center;
-      gap: 10px;
       overflow: hidden;
     }
 
@@ -70,63 +69,93 @@
     .cover-subtitle { font-size: 1.15rem; color: #d3ffe2; letter-spacing: 2px; }
     .cover-desc { max-width: 580px; font-size: 0.92rem; line-height: 1.7; color: #9ed9b1; }
     .cover-actions { display: flex; gap: 14px; margin-top: 10px; flex-wrap: wrap; justify-content: center; }
-    .cover-actions button { padding: 12px 26px; font-size: 1rem; letter-spacing: 1px; }
+    .cover-actions button { height: auto; padding: 12px 26px; font-size: 1rem; letter-spacing: 1px; }
     .cover-hint { font-size: 0.78rem; color: rgba(168, 245, 194, 0.6); margin-top: 6px; }
 
     .topbar, .bottombar {
-      width: min(96vw, 1440px);
+      width: min(96vw, 1520px);
+      height: 100%;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 12px;
-      font-size: 0.85rem;
+      gap: 16px;
+      font-size: 0.95rem;
     }
 
     .stage-wrap {
       position: relative;
-      width: min(96vw, 1440px);
-      aspect-ratio: 2 / 1;
+      width: min(96vw, 1520px);
+      height: 100%;
       border: 1px solid rgba(106, 255, 155, 0.45);
       background: #040806;
       overflow: hidden;
     }
-    #stage { width: 100%; height: 100%; display: block; }
+    #stage {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: contain;
+    }
 
     .hud-top {
       position: absolute;
-      top: 16px;
+      top: 14px;
       left: 50%;
       transform: translateX(-50%);
-      width: min(820px, 90%);
-      background: rgba(3, 12, 7, 0.88);
-      border: 1px solid rgba(106, 255, 155, 0.55);
+      width: min(780px, 88%);
+      background: rgba(3, 12, 7, 0.86);
+      border: 1px solid rgba(106, 255, 155, 0.5);
       border-radius: 6px;
-      padding: 10px 18px;
+      padding: 10px 20px;
       text-align: center;
     }
-    .hud-top .stage-title { font-size: 1.1rem; font-weight: bold; letter-spacing: 1px; }
-    .hud-top .stage-inst { font-size: 0.9rem; color: #d3ffe2; margin-top: 4px; }
+    .hud-top .stage-title { font-size: 1.15rem; font-weight: bold; letter-spacing: 1.5px; }
+    .hud-top .stage-inst { font-size: 0.92rem; color: #d3ffe2; margin-top: 4px; }
 
+    /* 底欄中間進度區 */
     .hud-bottom {
-      position: absolute;
-      bottom: 16px;
-      left: 50%;
-      transform: translateX(-50%);
-      width: min(720px, 85%);
-      background: rgba(3, 12, 7, 0.86);
-      border: 1px solid rgba(106, 255, 155, 0.4);
+      flex: 1;
+      min-width: 260px;
+      max-width: 580px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      background: rgba(3, 12, 7, 0.78);
+      border: 1px solid rgba(106, 255, 155, 0.38);
       border-radius: 6px;
-      padding: 10px 16px;
+      padding: 8px 14px 6px;
     }
-    .progress-track {
-      width: 100%;
-      height: 12px;
-      background: rgba(106, 255, 155, 0.15);
-      border-radius: 6px;
+    .status-line {
+      font-size: 0.92rem;
+      color: #c7ffd9;
+      white-space: nowrap;
       overflow: hidden;
-      margin-top: 6px;
+      text-overflow: ellipsis;
     }
-    .progress-fill { height: 100%; width: 0%; background: #6aff9b; transition: width 0.08s linear; }
+    .progress-frame {
+      width: 100%;
+      height: 54px;
+      border: 0;
+      background: transparent;
+      display: block;
+    }
+
+    /* 底欄左側三顆 iframe 按鈕 */
+    .ui-btn-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .ui-btn-frame {
+      height: clamp(64px, 8vh, 88px);
+      border: 0;
+      background: transparent;
+      display: block;
+    }
+    .ui-btn-frame.reset-fix {
+      transform: translateY(6px);
+    }
 
     /* 系統過場彈窗 */
     .modal-overlay {
@@ -217,30 +246,47 @@
     }
     .qr-status { font-size: 0.8rem; color: #a8f5c2; }
 
-    .btn-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .btn-group { display: flex; align-items: center; gap: 10px; flex-wrap: nowrap; flex-shrink: 0; }
+    .booth-panel .btn-group { flex-wrap: wrap; }
     button {
+      height: 40px;
       background: #123323;
       color: #c7ffd9;
-      border: 1px solid #6aff9b;
-      padding: 6px 13px;
+      border: 1px solid rgba(106, 255, 155, 0.75);
+      padding: 0 14px;
       border-radius: 4px;
       cursor: pointer;
       font-family: inherit;
-      font-size: 0.84rem;
+      font-size: 0.9rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
     }
     button:hover { background: #1e5239; }
     button.primary { background: #1c5c3b; font-weight: bold; }
 
     label.toggle {
+      height: 40px;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 8px;
       cursor: pointer;
       user-select: none;
       background: #0a1f14;
-      border: 1px solid rgba(106, 255, 155, 0.4);
-      padding: 5px 10px;
+      border: 1px solid rgba(106, 255, 155, 0.45);
+      padding: 0 12px;
       border-radius: 4px;
+      font-size: 0.9rem;
+      white-space: nowrap;
+    }
+
+    /* 底欄右側按鈕加大，與左側按鈕視覺平衡 */
+    .bottombar button,
+    .bottombar label.toggle {
+      height: 50px;
+      padding: 0 16px;
+      font-size: 0.98rem;
     }
   </style>
 </head>
@@ -277,17 +323,7 @@
 
     <div class="hud-top">
       <div id="stageTitle" class="stage-title">SLEEP MODE // 系統休眠中</div>
-      <div id="stageInst" class="stage-inst">請站到鏡頭前，雙手向兩側張開超過肩膀 1.5 秒自動開始</div>
-    </div>
-
-    <div class="hud-bottom">
-      <div style="display:flex; justify-content:space-between; font-size:0.85rem;">
-        <span id="statusText">等待啟動...</span>
-        <span id="progressPct">0%</span>
-      </div>
-      <div class="progress-track">
-        <div id="progressFill" class="progress-fill"></div>
-      </div>
+      <div id="stageInst" class="stage-inst">請雙手食指尖相接成三角形、其餘三指交扣，維持 3 秒自動開始</div>
     </div>
 
     <!-- 過場知識彈窗 -->
@@ -352,16 +388,21 @@
   </div>
 
   <div class="bottombar">
-    <div class="btn-group">
-      <button id="startBtn" class="primary" type="button">開始體驗</button>
-      <button id="resetBtn" type="button">重設 (R)</button>
-      <button id="toggleSkelBtn" type="button">隱藏骨架</button>
+    <div class="ui-btn-group">
+      <iframe class="ui-btn-frame" style="width:clamp(140px, 11.5vw, 185px);" src="./ui/start-button.html" title="開始體驗"></iframe>
+      <iframe class="ui-btn-frame reset-fix" style="width:clamp(124px, 10vw, 165px);" src="./ui/reset-button.html" title="重設"></iframe>
+      <iframe class="ui-btn-frame" style="width:clamp(165px, 13.5vw, 220px);" src="./ui/skeleton-toggle.html" title="隱藏骨架"></iframe>
+    </div>
+
+    <div class="hud-bottom">
+      <div class="status-line" id="statusText">等待啟動...</div>
+      <iframe id="progressFrame" class="progress-frame" src="./ui/download.html" title="進度條"></iframe>
     </div>
 
     <div class="btn-group">
       <label class="toggle">
         <input id="previewTipToggle" type="checkbox" />
-        預覽機器人知識過場
+        預覽過場
       </label>
       <button id="previewBoothBtn" type="button">預覽拍貼</button>
       <button id="prevBtn" type="button">← 上一關</button>
@@ -388,8 +429,7 @@
     const stageTitle = document.getElementById("stageTitle");
     const stageInst = document.getElementById("stageInst");
     const statusText = document.getElementById("statusText");
-    const progressPct = document.getElementById("progressPct");
-    const progressFill = document.getElementById("progressFill");
+    const progressFrame = document.getElementById("progressFrame");
 
     const tipModal = document.getElementById("tipModal");
     const tipTitle = document.getElementById("tipTitle");
@@ -417,6 +457,13 @@
     let sensorMode = "ws";
     let latestSensorData = null;
     let lastActiveStageId = -1;
+    let lastSentProgress = -1;
+
+    const HAND_CONN = [
+      [0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],
+      [5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],
+      [13,17],[17,18],[18,19],[19,20],[0,17]
+    ];
 
     const game = new GameFlow({
       onCapture: (slotIndex) => booth.capture(slotIndex, canvas, latestSensorData),
@@ -533,25 +580,28 @@
       refreshBoothAndUpload();
     });
 
-    // === 主控制列按鈕 ===
-    document.getElementById("startBtn").addEventListener("click", () => {
-      previewTipToggle.checked = false;
-      boothModal.classList.remove("show");
-      renderer.resetEffects();
-      stage2Items.reset();
-      booth.reset();
-      game.start();
-      lastActiveStageId = -1;
+    // === 監聽 ui/ iframe 控制鈕事件 ===
+    window.addEventListener("message", (e) => {
+      const msg = e.data;
+      if (!msg || !msg.type) return;
+
+      if (msg.type === "protocol:start") {
+        previewTipToggle.checked = false;
+        boothModal.classList.remove("show");
+        renderer.resetEffects();
+        stage2Items.reset();
+        booth.reset();
+        game.start();
+        lastActiveStageId = -1;
+      } else if (msg.type === "protocol:reset") {
+        closeAllModalsAndReset();
+      } else if (msg.type === "protocol:skeleton") {
+        renderer.showSkeleton = !msg.hidden;
+      }
     });
-    document.getElementById("resetBtn").addEventListener("click", closeAllModalsAndReset);
+
+    // === 右側控制列按鈕 ===
     document.getElementById("boothResetBtn").addEventListener("click", closeAllModalsAndReset);
-
-    const toggleSkelBtn = document.getElementById("toggleSkelBtn");
-    toggleSkelBtn.addEventListener("click", () => {
-      renderer.showSkeleton = !renderer.showSkeleton;
-      toggleSkelBtn.textContent = renderer.showSkeleton ? "隱藏骨架" : "顯示骨架";
-    });
-
     previewTipToggle.addEventListener("change", (e) => game.setTipPreview(e.target.checked));
     document.getElementById("previewBoothBtn").addEventListener("click", () => game.finishToPhotoBooth());
     document.getElementById("prevBtn").addEventListener("click", () => {
@@ -634,10 +684,9 @@
         stage2Items.render(ctx, timeSec, itemEval);
       }
 
-      // 第 4 關 4 拍密碼槽 HUD
+      // 第 4 關 TNDA 手勢密碼槽 HUD
       if (game.phase === "STAGE" && curStageId === 4) {
-        const icons = ["◀", "▶", "◀▶", "▲"];
-        const codes = ["G", "E", "T", "!"];
+        const codes = ["T", "N", "D", "A"];
         const step = game.judge.passStep || 0;
         const boxW = 130, boxH = 110, gap = 28;
         const startX = (canvas.width - (boxW * 4 + gap * 3)) * 0.5;
@@ -657,10 +706,37 @@
           ctx.strokeRect(x, y, boxW, boxH);
 
           ctx.fillStyle = done ? "#D8FF02" : (active ? "#ffffff" : "rgba(106, 255, 155, 0.45)");
-          ctx.font = "bold 46px monospace";
+          ctx.font = "bold 52px monospace";
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
-          ctx.fillText(done ? codes[i] : icons[i], x + boxW * 0.5, y + boxH * 0.5);
+          ctx.fillText(codes[i], x + boxW * 0.5, y + boxH * 0.5);
+        }
+        ctx.restore();
+      }
+
+      // 待機啟動 (IDLE) 與第 4 關皆顯示 21 點手部骨架，方便確認手勢辨識狀態
+      if ((game.phase === "IDLE" || (game.phase === "STAGE" && curStageId === 4)) && data?.hands?.length > 0) {
+        const targetAspect = 16 / 9;
+        let drawH = canvas.height, drawW = drawH * targetAspect;
+        if (drawW > canvas.width) { drawW = canvas.width; drawH = drawW / targetAspect; }
+        const ox = (canvas.width - drawW) * 0.5, oy = (canvas.height - drawH) * 0.5;
+
+        ctx.save();
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 3;
+        for (const hLm of data.hands) {
+          for (const [a, b] of HAND_CONN) {
+            ctx.beginPath();
+            ctx.moveTo(ox + hLm[a][0] * drawW, oy + hLm[a][1] * drawH);
+            ctx.lineTo(ox + hLm[b][0] * drawW, oy + hLm[b][1] * drawH);
+            ctx.stroke();
+          }
+          ctx.fillStyle = "#D8FF02";
+          for (const p of hLm) {
+            ctx.beginPath();
+            ctx.arc(ox + p[0] * drawW, oy + p[1] * drawH, 5, 0, Math.PI * 2);
+            ctx.fill();
+          }
         }
         ctx.restore();
       }
@@ -689,7 +765,7 @@
       const stage = game.currentStage();
       if (game.phase === "IDLE") {
         stageTitle.textContent = "SLEEP MODE // 系統休眠中";
-        stageInst.textContent = "請站到鏡頭前，雙手向兩側張開超過肩膀 1.5 秒自動開始";
+        stageInst.textContent = "請雙手食指尖相接成三角形、其餘三指交扣，維持 3 秒自動開始";
       } else if (game.phase === "SCANNING") {
         stageTitle.textContent = "SCANNING // 建立數位殘影";
         stageInst.textContent = "請站立於鏡頭中央，系統正在掃描你的身體輪廓";
@@ -702,8 +778,10 @@
       }
 
       statusText.textContent = game.statusText;
-      progressPct.textContent = `${game.progress}%`;
-      progressFill.style.width = `${game.progress}%`;
+      if (game.progress !== lastSentProgress && progressFrame?.contentWindow) {
+        lastSentProgress = game.progress;
+        progressFrame.contentWindow.postMessage({ type: "protocol:progress", value: game.progress }, "*");
+      }
 
       if (game.phase === "TIP") {
         tipTitle.textContent = `第 ${stage.id} 關完成 // ${stage.title}`;

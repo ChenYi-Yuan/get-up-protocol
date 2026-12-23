@@ -1,12 +1,15 @@
 import {
   FilesetResolver,
-  PoseLandmarker
+  PoseLandmarker,
+  HandLandmarker
 } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
 
 const WASM_URL =
   "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm";
 const MODEL_URL =
   "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task";
+const HAND_MODEL_URL =
+  "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
 
 const MASK_W = 128;
 const MASK_H = 72;
@@ -47,6 +50,7 @@ export class WebSensor {
     this._video = null;
     this._stream = null;
     this._landmarker = null;
+    this._handLandmarker = null;
     this._rafId = null;
     this._lastVideoTime = -1;
     this._frameCount = 0;
@@ -57,6 +61,7 @@ export class WebSensor {
       source: "web_cam",
       has_person: false,
       joints: {},
+      hands: [], // 雙手 21 點座標陣列（供第 4 關 TNDA 判定）
       maskW: MASK_W,
       maskH: MASK_H,
       maskBits: null
@@ -85,21 +90,38 @@ export class WebSensor {
       this._video.muted = true;
       await this._video.play();
 
-      // 2. 首次啟動時載入 MediaPipe WASM 與模型（約 6~10MB）
-      if (!this._landmarker) {
-        this.statusMsg = "正在載入 AI 骨架模型（首次約需 3~5 秒）...";
+      // 2. 首次啟動時載入 MediaPipe WASM 與身體＋手部模型
+      if (!this._landmarker || !this._handLandmarker) {
+        this.statusMsg = "正在載入 AI 骨架與手勢模型（首次約需 5~8 秒）...";
         const vision = await FilesetResolver.forVisionTasks(WASM_URL);
-        this._landmarker = await PoseLandmarker.createFromOptions(vision, {
-          baseOptions: {
-            modelAssetPath: MODEL_URL,
-            delegate: "GPU"
-          },
-          runningMode: "VIDEO",
-          numPoses: 1,
-          outputSegmentationMasks: true,
-          minPoseDetectionConfidence: 0.6,
-          minTrackingConfidence: 0.6
-        });
+
+        if (!this._landmarker) {
+          this._landmarker = await PoseLandmarker.createFromOptions(vision, {
+            baseOptions: {
+              modelAssetPath: MODEL_URL,
+              delegate: "GPU"
+            },
+            runningMode: "VIDEO",
+            numPoses: 1,
+            outputSegmentationMasks: true,
+            minPoseDetectionConfidence: 0.6,
+            minTrackingConfidence: 0.6
+          });
+        }
+
+        if (!this._handLandmarker) {
+          this._handLandmarker = await HandLandmarker.createFromOptions(vision, {
+            baseOptions: {
+              modelAssetPath: HAND_MODEL_URL,
+              delegate: "GPU"
+            },
+            runningMode: "VIDEO",
+            numHands: 2,
+            minHandDetectionConfidence: 0.5,
+            minHandPresenceConfidence: 0.5,
+            minTrackingConfidence: 0.5
+          });
+        }
       }
 
       this.connected = true;
@@ -133,6 +155,7 @@ export class WebSensor {
     this.fps = 0;
     this.latest.has_person = false;
     this.latest.joints = {};
+    this.latest.hands = [];
     this.latest.maskBits = null;
   }
 
@@ -148,6 +171,7 @@ export class WebSensor {
       this.latest.ts = Number((Date.now() / 1000).toFixed(3));
       this.latest.source = "web_cam";
 
+      // 身體骨架與去背遮罩
       if (results.landmarks && results.landmarks.length > 0) {
         this.latest.has_person = true;
         const lm = results.landmarks[0];
@@ -155,7 +179,6 @@ export class WebSensor {
 
         for (const [name, idx] of Object.entries(JOINT_MAP)) {
           const p = lm[idx];
-          // 水平鏡像翻轉 (1 - p.x)，符合照鏡子直覺
           joints[name] = [
             Number((1 - p.x).toFixed(4)),
             Number(p.y.toFixed(4))
@@ -166,7 +189,6 @@ export class WebSensor {
         if (results.segmentationMasks && results.segmentationMasks.length > 0) {
           const segMask = results.segmentationMasks[0];
           this.latest.maskBits = this._downsampleMaskMirrored(segMask);
-          // 必須手動釋放 WASM/WebGL 記憶體，避免長時間執行當機
           segMask.close();
         } else {
           this.latest.maskBits = null;
@@ -175,6 +197,21 @@ export class WebSensor {
         this.latest.has_person = false;
         this.latest.joints = {};
         this.latest.maskBits = null;
+      }
+
+      // 雙手 21 點手勢偵測（同樣做水平鏡像 1 - p.x）
+      if (this._handLandmarker) {
+        const handResults = this._handLandmarker.detectForVideo(video, nowMs);
+        if (handResults.landmarks && handResults.landmarks.length > 0) {
+          this.latest.hands = handResults.landmarks.map((hLm) =>
+            hLm.map((p) => [
+              Number((1 - p.x).toFixed(4)),
+              Number(p.y.toFixed(4))
+            ])
+          );
+        } else {
+          this.latest.hands = [];
+        }
       }
 
       this._updateFps();
@@ -195,7 +232,6 @@ export class WebSensor {
       const dstRow = y * MASK_W;
 
       for (let x = 0; x < MASK_W; x++) {
-        // 水平鏡像取樣，與關節點 (1 - p.x) 完全對齊
         const sx = Math.min(
           srcW - 1,
           Math.floor(((MASK_W - 1 - x) / MASK_W) * srcW)

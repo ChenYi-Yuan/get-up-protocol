@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GET UP PROTOCOL 重設按鈕</title>
+<style>
+@font-face{font-family:C11;src:url(data:font/ttf;base64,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AHQAaQBvAG4ALAAgAGUAaQB0AGgAZQByACAAYwBvAG0AbQBlAHIAYwBpAGEAbABsAHkAIABvAHIAIABuAG8AbgBjAG8AbQBtAGUAcgBjAGkAYQBsAGwAeQAuAA0ACgBUAEgARQBTAEUAIABGAE8ATgBUAFMAIABBAFIARQAgAFAAUgBPAFYASQBEAEUARAAgACIAQQBTACAASQBTACIAIABXAEkAVABIAE8AVQBUACAAVwBBAFIAUgBBAE4AVABZAC4ADQAKa2RbV1eLZi9RTYy7doQwAgANAApxIYrWYKhmL1QmkDKITFwNZyxbV1eLkDKITFVGaW1iFpdeVUZpbWAnT+5lOf8MV0dT73EhllBSNlcwT391KP8MiQeI/VSMUgZ2fFuDUBEwAgANAApnLFtXV4t2hIhNdR9UwU5LY4hrCl/FmAiCB2tkW1dXi3b4VAz/DE4UTg1PXE77T1Vk1E/dMAIADQAKAFsASgBGACAARABvAHQAIABNACsASAAgADEAMgBdAA0ACgBDAG8AcAB5AHIAaQBnAGgAdAAoAGMAKQAgADIAMAAwADUAIABNACsAIABGAE8ATgBUAFMAIABQAFIATwBKAEUAQwBUAA0ACgBbAE0AKwAgAEIASQBUAE0AQQBQACAARgBPAE4AVABTAF0ADQAKAEMAbwBwAHkAcgBpAGcAaAB0ACAAKABDACkAIAAyADAAMAAyAC0AMgAwADAANAAgAEMATwBaAA0ACgBUAGgAZQBzAGUAIABmAG8AbgB0AHMAIABhAHIAZQAgAGYAcgBlAGUAIABzAG8AZgB0AHcAYQByAGUALgANAAoAVQBuAGwAaQBtAGkAdABlAGQAIABwAGUAcgBtAGkAcwBzAGkAbwBuACAAaQBzACAAZwByAGEAbgB0AGUAZAAgAHQAbwAgAHUAcwBlACwAIABjAG8AcAB5ACwAIABhAG4AZAAgAGQAaQBzAHQAcgBpAGIAdQB0AGUAIABpAHQALAAgAHcAaQB0AGgAIABvAHIAIAB3AGkAdABoAG8AdQB0ACAAbQBvAGQAaQBmAGkAYwBhAHQAaQBvAG4ALAAgAGUAaQB0AGgAZQByACAAYwBvAG0AbQBlAHIAYwBpAGEAbABsAHkAIABhAG4AZAAgAG4AbwBuAGMAbwBtAG0AZQByAGMAaQBhAGwAbAB5AC4ADQAKAFQASABFAFMARQAgAEYATwBOAFQAUwAgAEEAUgBFACAAUABSAE8AVgBJAEQARQBEACAAIgBBAFMAIABJAFMAIgAgAFcASQBUAEgATwBVAFQAIABXAEEAUgBSAEEATgBUAFkALgANAAowUzCMMIkwbjDVMKkw8zDIMG8w1TDqMPz/CIHqdTEwav8JML0w1TDIMKYwqDCiMGcwWTACAA0ACjBCMIkwhjCLZTlZCTBuZwlxITBrlaIwjzCJMFowATB+MF9VRmltdoQwalIpdSgwZzBCMGMwZjCCMAGB6nUxMGswVFIpdSgwAYkHiP0wAVGNkU1eAzBZMIswUzBoMEwwZzBNMH4wWTBMMAFRaDBmcSFP3Yo8MGgwVTBbMGYwRDBfMGAwTTB+MFkwAgBDAHUAYgBpAGMAIAAxADEAUgBlAGcAdQBsAGEAcgAxAC4ANAA1ADEAQwB1AGIAaQBjAF8AMQAxAAAAAwAAAAAAAP84AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH//wACAAEAAAAMAAAAAAAAAAIAAQAAABAAAQAAAAEAAAAKAB4ALAABREZMVAAIAAQAAAAA//8AAQAAAAFrZXJuAAgAAAABAAAAAQAEAAIACAABAAgAAQAQAAQAAAADABoAKAAuAAEAAwAEAAYACgADAAL/nAAG/5wACv84AAEACv+cAAIAAv+cAAb/nAABAAAACgAgADoAAURGTFQACAAEAAAAAP//AAIAAAABAAJ2ZXJ0AA52cnQyABQAAAABAAAAAAABAAEAAgAGAAYAAQAAAAEACAABAAb//gABAAIADwAQAAA=)}
+html,body{margin:0;height:100%;overflow:hidden;background:transparent;font-family:C11,monospace;color:#D8FF02}
+#stage{position:absolute;left:50%;top:50%;width:840px;height:400px;margin:-200px 0 0 -420px}
+button{position:absolute;left:100px;top:80px;width:640px;height:180px;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer;outline:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.in{position:absolute;inset:0;background:rgba(3,12,7,.85);display:flex;align-items:center;justify-content:center;gap:36px;font-size:72px;white-space:nowrap;overflow:hidden;transition:transform .25s cubic-bezier(.2,2,.4,1)}
+.down .in{transform:scale(.94,.9);transition:transform .06s steps(2)}
+.frame{position:absolute;inset:0;width:640px;height:180px;overflow:visible;fill:none;stroke:#D8FF02}
+.seg{stroke-width:12;opacity:0}
+.hot .seg{animation:on .06s steps(1) forwards;animation-delay:calc(var(--i)*18ms)}
+@keyframes on{to{opacity:1}}
+.icon{width:72px;height:72px;fill:#D8FF02;shape-rendering:crispEdges}
+.spin .icon{animation:spin .6s steps(12)}
+@keyframes spin{to{transform:rotate(-360deg)}}
+.scan{position:absolute;top:0;bottom:0;left:0;width:48px;opacity:0;background:repeating-linear-gradient(#D8FF02 0 6px,transparent 6px 12px)}
+.spin .scan{animation:scan .6s steps(16)}
+@keyframes scan{from{opacity:.5;transform:translateX(-48px)}to{opacity:.5;transform:translateX(640px)}}
+button:focus-visible .txt{text-decoration:underline;text-underline-offset:12px}
+.toast{position:absolute;left:0;right:0;top:304px;text-align:center;font-size:48px;opacity:0}
+.toast.show{opacity:1}
+@media (prefers-reduced-motion:reduce){.spin .icon,.spin .scan{animation:none}.hot .seg{animation-delay:0s}}
+</style>
+</head>
+<body>
+<div id="stage">
+<button type="button" aria-label="重設（R）" aria-keyshortcuts="R">
+<span class="in">
+<svg class="icon" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1h5v2H3zM1 3h2v6H1zM3 9h6v2H3zM9 6h2v3H9zM7 0h2v1h1v1h1v1H7z"/></svg>
+<span class="txt">重設（R）</span><span class="scan"></span>
+</span>
+<svg class="frame" viewBox="0 0 640 180" aria-hidden="true">
+<path stroke-width="4" stroke-opacity=".6" d="M2 2H638V178H2Z"/>
+<path stroke-width="4" d="M16 48V16H72M568 164H624V132"/>
+<path stroke-width="3" stroke-opacity=".4" d="M10-20H630L660 10V170L630 200H10L-20 170V10Z"/>
+<g fill="#D8FF02" stroke="none" opacity=".65">
+<path d="M466-14h18l12 12h-18zM496-14h18l12 12h-18zM526-14h18l12 12h-18zM556-14h48l12 12h-48z"/>
+<path d="M40 182H190L178 194H52zM202 188h12v6h-12zM224 188h12v6h-12z"/>
+</g>
+<path stroke-width="3" stroke-opacity=".45" d="M90 14H210L224 28H300M340 152H416L430 166H548M-10 60v60M650 60v60"/>
+</svg>
+</button>
+<div class="toast" role="status"></div>
+</div>
+<script>
+const S=document.getElementById('stage'),B=S.querySelector('button'),T=S.querySelector('.toast'),F=B.querySelector('.frame');
+const fit=()=>S.style.transform=`scale(${Math.min(1,innerWidth/840,innerHeight/400)})`;
+addEventListener('resize',fit);fit();
+let n=0;
+for(const [x,y,dx,dy,c] of [[0,0,1,0,8],[640,0,0,1,3],[640,180,-1,0,8],[0,180,0,-1,3]]){
+  const step=(dx?640:180)/c;
+  for(let j=0;j<c;j++){
+    const p=document.createElementNS('http://www.w3.org/2000/svg','path');
+    p.setAttribute('class','seg');p.style.setProperty('--i',n++);
+    p.setAttribute('d',`M${x+dx*(j*step+6)} ${y+dy*(j*step+6)}l${dx*(step-12)} ${dy*(step-12)}`);
+    F.append(p);
+  }
+}
+const hot=v=>B.classList.toggle('hot',v);
+let timer;
+function press(){B.classList.add('down');hot(true)}
+function release(){B.classList.remove('down')}
+function reset(){
+  release();
+  B.classList.remove('spin');void B.offsetWidth;B.classList.add('spin');
+  T.textContent='RESET COMPLETE';T.classList.add('show');
+  clearTimeout(timer);
+  timer=setTimeout(()=>{T.classList.remove('show');B.classList.remove('spin');hot(B.matches(':hover'))},1600);
+  document.dispatchEvent(new CustomEvent('protocol:reset'));
+  window.parent.postMessage({ type: 'protocol:reset' }, '*');
+}
+B.onpointerenter=()=>hot(true);
+B.onpointerleave=()=>{hot(false);release()};
+B.onpointerdown=e=>{if(e.button===0)press()};
+B.onpointerup=B.onpointercancel=release;
+B.onblur=()=>{hot(false);release()};
+B.onclick=reset;
+B.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){if(e.repeat)e.preventDefault();else press()}};
+B.onkeyup=release;
+const isR=e=>e.code==='KeyR'&&!e.ctrlKey&&!e.metaKey&&!e.altKey;
+addEventListener('keydown',e=>{if(isR(e)&&!e.repeat){e.preventDefault();press()}});
+addEventListener('keyup',e=>{if(isR(e)&&B.classList.contains('down'))reset()});
+</script>
+</body>
+</html>

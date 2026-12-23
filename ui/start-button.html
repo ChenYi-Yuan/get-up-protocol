@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GET UP PROTOCOL 開始體驗按鈕</title>
+<style>
+@font-face{font-family:C11;src:url(data:font/ttf;base64,AAEAAAAOAIAAAwBgR0RFRgAQACAAABVAAAAAFkdQT1O3mMahAAAVWAAAAYZHU1VCRHZMdQAAFuAAAAAgT1MvMmN/AMMAAA0sAAAAYGNtYXBvPLrRAAANjAAAAKxnYXNw//8AAwAAFTgAAAAIZ2x5ZkNvT6IAAADsAAALBGhlYWQloTCLAAAMVAAAADZoaGVhBqYDogAADQgAAAAkaG10eFP8CDQAAAyMAAAAemxvY2Eg1R4pAAAMEAAAAEJtYXhwADwApwAAC/AAAAAgbmFtZRY1/RIAAA44AAAG3nBvc3T/OwAAAAAVGAAAACAAAQBk/5wAyAAAAAMAADsBFSNkZGRkAAEAZP84AlgDIAATAAAXNTM1MzUzNTM1MxUjFSMVIxUjFWRkZGRkZGRkZGTIyMjIyMjIyMjIyAAAAQBk/5wCWAMgAA8AAAERIREhNSEVIxEzFSE1MxEB9P7UASz+1GRkASxkArz9RAK8ZGT9RGRkArwAAAEAZP+cAZADIAALAAATIzUzNTM1MxEjESPIZGRkZGRkAfRkZGT8fAK8AAEAZP+cAlgDIAAdAAAlIxUhFSE1MzUzNTM1MxEhFSM1MzUhFTMRIxUjFSMBLGQBkP4MZGRkZP7UZGQBLGRkZGRkZGTIZGRkASzIyGRk/tRkZAABAGT/nAJYAyAAHQAAMzUzFSERITUzNTM1MzUhNSEVIxUjFTMVMxEjFSE1ZGQBLP7UZGRk/nAB9GRkZGRk/tRkZAEsZGRkZGTIZGRk/tRkZAAAAgAA/5wCWAMgAA8AFQAANTM1MzUzNTMRMxUjFSM1IQEjFTMRI2RkZMhkZGT+cAEsZMhkyMjIyP2oZMjIASzIAZAAAQBk/5wCWAMgABMAADM1MxUhESERIRUhFSEVMxEjFSE1ZGQBLP5wAfT+cAEsZGT+1MjIAZABkGTIZP5wZGQAAAIAZP+cAlgDIAATABcAACEjFSE1IxEzNTM1MxUjFSMVIRUzASERIQJYZP7UZGRkyMhkASxk/nABLP7UZGQCWGRkZGRkZP5wAZAAAQBk/5wCWAMgABEAABMhESMVIxUjFSM1MzUzNTM1IWQB9GRkZGRkZGT+cAMg/tTIyMjIyMjIAAABAGT/nAJYAyAAGwAAAREhESE1MxEjNSEVIxEzESERIRUjETMVITUzEQH0/tQBLGRk/tRkZAEs/tRkZAEsZAEs/tQBLGQBLGRk/tQBLP7UZP7UZGQBLAAAAgBk/5wCWAMgABMAFwAAEzM1IRUzESMVIxUjNTM1MzUhNSMBIREhZGQBLGRkZMjIZP7UZAGQ/tQBLAK8ZGT9qGRkZGRkZAGQ/nAAAAEAZP+cAlgDIAAjAAATMzUzNTM1MzUzFSMVIxUjFSMVMxUzFTMVMxUjNSM1IzUjNSNkZGRkZGRkZGRkZGRkZGRkZGRkAZBkZGRkZGRkZGRkZGRkZGRkZAABAGT/nAJYAyAAIwAAISMVIzUzNTM1MzUzNSM1IzUjNSM1MxUzFTMVMxUzFSMVIxUjASxkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZAAAAgAA/5wCvAMgABMAGwAAFTUzETM1MzUzFTMVMxEzFSM1IRUTIxUhNSM1I2RkZGRkZGRk/gzIZAEsZGRkyAEsyMjIyP7UyMjIAfTIyMgAAQAA/5wCWAMgABsAADcjETM1MzUhFTMVIzUhFSMRMxUhNTMVIxUhNSNkZGRkASxkZP7UZGQBLGRk/tRkZAH0ZGRkZGRk/gxkZGRkZAAAAQAA/5wCvAMgACEAABMjETMVITUzNSM1IREjNSMVITUjNSMRMzUzNSEVMxUjNSHIZGQBLGTIASxkZP7UZGRkZAGQZGT+cAJY/gxkZMhk/gxkZGRkAfRkZGRkZAABAGT/nADIAyAAAwAAFyMRM8hkZGQDhAABAAD/nAJYAyAABQAAMyEVIREzZAH0/ahkZAOEAAABAAD/nAK8AyAAGwAAFREzFTMVMxUzFTMVMxEzESMRIzUjNSM1IzUjEWRkZGRkZGRkZGRkZGRkA4RkZGRkZAH0/HwBLGRkZGT9RAAAAgAA/5wCvAMgABMAHwAAETM1MzUhFTMVMxEjFSMVITUjNSMTIxEzFSE1MxEjNSFkZAEsZGRkZP7UZGTIZGQBLGRk/tQCWGRkZGT+DGRkZGQB9P4MZGQB9GQAAgAA/5wCWAMgAAkADQAAFREhFTMRIxUhGQEhESEB9GRk/nABkP5wZAOEZP7UZP5wAfQBLAAAAgAA/5wCWAMgABkAHQAAFREhFTMRIxUjFTMVMxUzFSM1IzUjNSM1IxEBIREhAfRkZMhkZGRkZGRkZAGQ/nABkGQDhGT+1GRkZGRkZGRkZP5wAyD+1AABAAD/nAJYAyAAGwAAETM1IRUzFSM1IREhFTMRIxUhNSM1MxUhESE1I2QBkGRk/nABkGRk/nBkZAGQ/nBkArxkZGRk/tRk/tRkZGRkASxkAAEAAP+cArwDIAAHAAARNSEVIREjEQK8/tRkArxkZPzgAyAAAAEAAP84Alj/nAADAAAVIRUhAlj9qGRkAAgAZP84BLADhAAFABsAKQA3AFMAZwBrAG8AABc9ATMdASErBD0EOwUdBCczPQIrAx0COwElNSsBPQEzFTsBFTMVIz0EIx0CIz0CIzUzPQEzHQE7AR0EASsEPQEzFTsDPQEzHQIlNTMVPQEzFchkAyBkZGRkZGRkZGRkZMhkZGRkZGRk/ahkZGRkZGRkZGRkZGRkZAJYZGRkZGRkZGRkZGT+DGRkyGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGTIZGRkZGRkZGRkZGRkZGRkZGRkZGQBLGRkZGRkZGRkyGRkZGRkAAAIAGT/OASwA4QAJQBFAGcAawBzAHsAgwCLAAAFPQEjFSMVIzUzNSsBNTsBNSsBNTsGFSsBFTsBFSsBHQEhPQo7BB0EKwMdBSEjNTM9BCsDPQQ7BB0KATUjFQEzNSsCFTMhMzUrAhUzJTM1KwIVMyEzNSsCFTMCvGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRk/URkZGRkZGRkZGQDhGRkZGRkZGRkZGRk/gxkAZBkZGRkZP4MZGRkZGQCvGRkZGRk/gxkZGRkZMhkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkASxkZAGQZGRkZMhkZGRkAA8AZP84BLADhAAFAAkADQATABcAGwBRAGkAbwB3AH0AgQCFAIkAlQAABT0BMx0BITUzFSE1MxUlMxUrATUhNTMVITUzFSsBPQIrAj0GOwMVMxU7BDUzHQErBTUjNSMVMxUjFTMVIxUzHQIhIzUrARUjNSM9AzsFHQMjITMVKwE1JTM9ASsBHQEhPQEjHQElNSMVNzUjFTc1IxUlKwQ1OwQETGT+cGT+cGT+1GRkZAK8ZP5wZMhkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkAlhkZGRkZGRkZGRkZGT8fGRkZAK8ZGRkAZBk/URkZGRkZAOEZGRkZGRkZGRkZMhkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZMhkZMhkZGRkAA0AZP84BLADhAA3AEsAUQBZAF0AYwBnAGsAcQB1AHkAfQCBAAAXPQQjPQEzPQM7AhU7ATUzFTM1MxU7AR0EIx0BIx0BOwEVKwc9ASMdASUzPQEjPQEjNSsCFTsCHQMhPQEjHQETMzUrAhUzBTUjFQEzNSsBFSE1IxUjNSMVJzM1KwEVBzUjFSU1IxUjNSMVJTUjFchkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkASxkZGRkZGRkZGQBkGRkZGRkZGT+cGQBLGRkZAJYZGRkyGRkZGRkAyBkZGT+cGTIZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkASxkZGRkZAEsZGRkZGRkyGRkZGRkZGRkZGRkZGQAAQAAACAApgAbAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAALACcARABZAIIAqwDMAOwBEQEtAVkBfwGrAdcB/gIlAlMCXwJuApQCwQLcAwcDLwNBA00DwQRJBO4FggAAAAEAAAABc3XWLXioXw889QALBLAAAAAA3V//kQAAAADmZXkc/aj+cAUUBEwAAAAIAAIAAAAAAAAFFAH0AZAAAAGQAGQDIABkArwAZAJYAGQCvABkArwAZAK8AAACvABkArwAZAK8AGQCvABkArwAZAMgAGQDIABkAyAAAAK8AAADIAAAAZAAZAK8AAADIAAAAyAAAAK8AAACvAAAArwAAAMgAAACvAAABRQAZABkAGQAZAAAAAEAAAPo/nAAAAUU/agAAAUUAAEAAAAAAAAAAAAAAAAAAAAdAAQFAAGQAAUAAAJYAlgAAAGQAlgCWAAAAfQAZAGQAAAAAAAAAAAAAAAAAAAAAQgAAAAAAAAAAAAAAE5FT0sBQAAgmtQD6P5wAAAD6AGQAAAAAQAAAAAB9AMgAAAAIAAFAAAAAgAAAAMAAAAUAAMAAQAAABQABACYAAAAIgAgAAQAAgAgADkAPAA+AEEAQwBHAEkATABQAFQAX1nLlYuaV5rU//8AAAAgAC4APAA+AEEAQwBHAEkATABOAFIAX1nLlYuaV5rU////4f/U/9L/0f/P/87/y//K/8j/x//G/7ymUWqSZcdlSwABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAcAWgADAAEECQAABkwAAAADAAEECQABABAGTAADAAEECQACAA4GXAADAAEECQADAAoGagADAAEECQAEABAGTAADAAEECQAFAAoGagADAAEECQAGABAGdABbAEMAdQBiAGkAYwAgADEAMQBdAAoAQwBvAHAAeQByAGkAZwBoAHQAIAAoAGMAKQAgADIAMAAyADIALQAyADAAMgA1ACAAQQBDAGgACgBDAG8AcAB5AHIAaQBnAGgAdAAgACgAYwApACAAMgAwADIAMgAgAEMAdQBiAGkAYwAgADEAMQAgAFAAcgBvAGoAZQBjAHQAIABBAHUAdABoAG8AcgBzAA0ACgBUAGgAZQBzAGUAIABmAG8AbgB0AHMAIABhAHIAZQAgAGYAcgBlAGUAIABzAG8AZgB0AHcAYQByAGUALgANAAoAVQBuAGwAaQBtAGkAdABlAGQAIABwAGUAcgBtAGkAcwBzAGkAbwBuACAAaQBzACAAZwByAGEAbgB0AGUAZAAgAHQAbwAgAHUAcwBlACwAIABjAG8AcAB5ACwAIABhAG4AZAAgAGQAaQBzAHQAcgBpAGIAdQB0AGUAIAB0AGgAZQBtACwAIAB3AGkAdABoACAAbwByACAAdwBpAHQAaABvAHUAdAAgAG0AbwBkAGkAZgBpAGMAYQB0AGkAbwBuACwAIABlAGkAdABoAGUAcgAgAGMAbwBtAG0AZQByAGMAaQBhAGwAbAB5ACAAbwByACAAbgBvAG4AYwBvAG0AbQBlAHIAYwBpAGEAbABsAHkALgANAAoAVABIAEUAUwBFACAARgBPAE4AVABTACAAQQBSAEUAIABQAFIATwBWAEkARABFAEQAIAAiAEEAUwAgAEkAUwAiACAAVwBJAFQASABPAFUAVAAgAFcAQQBSAFIAQQBOAFQAWQAuAA0ACmtkW1dXi2YvUU2Mu3aEMAIADQAKcSGK1mCoZi9UJpAyiExcDWcsW1dXi5AyiExVRmltYhaXXlVGaW1gJ0/uZTn/DFdHU+9xIZZQUjZXME9/dSj/DIkHiP1UjFIGdnxbg1ARMAIADQAKZyxbV1eLdoSITXUfVMFOS2OIawpfxZgIggdrZFtXV4t2+FQM/wxOFE4NT1xO+09VZNRP3TACAA0ACgBbAEoARgAgAEQAbwB0ACAATQArAEgAIAAxADIAXQANAAoAQwBvAHAAeQByAGkAZwBoAHQAKABjACkAIAAyADAAMAA1ACAATQArACAARgBPAE4AVABTACAAUABSAE8ASgBFAEMAVAANAAoAWwBNACsAIABCAEkAVABNAEEAUAAgAEYATwBOAFQAUwBdAA0ACgBDAG8AcAB5AHIAaQBnAGgAdAAgACgAQwApACAAMgAwADAAMgAtADIAMAAwADQAIABDAE8AWgANAAoAVABoAGUAcwBlACAAZgBvAG4AdABzACAAYQByAGUAIABmAHIAZQBlACAAcwBvAGYAdAB3AGEAcgBlAC4ADQAKAFUAbgBsAGkAbQBpAHQAZQBkACAAcABlAHIAbQBpAHMAcwBpAG8AbgAgAGkAcwAgAGcAcgBhAG4AdABlAGQAIAB0AG8AIAB1AHMAZQAsACAAYwBvAHAAeQAsACAAYQBuAGQAIABkAGkAcwB0AHIAaQBiAHUAdABlACAAaQB0ACwAIAB3AGkAdABoACAAbwByACAAdwBpAHQAaABvAHUAdAAgAG0AbwBkAGkAZgBpAGMAYQB0AGkAbwBuACwAIABlAGkAdABoAGUAcgAgAGMAbwBtAG0AZQByAGMAaQBhAGwAbAB5ACAAYQBuAGQAIABuAG8AbgBjAG8AbQBtAGUAcgBjAGkAYQBsAGwAeQAuAA0ACgBUAEgARQBTAEUAIABGAE8ATgBUAFMAIABBAFIARQAgAFAAUgBPAFYASQBEAEUARAAgACIAQQBTACAASQBTACIAIABXAEkAVABIAE8AVQBUACAAVwBBAFIAUgBBAE4AVABZAC4ADQAKMFMwjDCJMG4w1TCpMPMwyDBvMNUw6jD8/wiB6nUxMGr/CTC9MNUwyDCmMKgwojBnMFkwAgANAAowQjCJMIYwi2U5WQkwbmcJcSEwa5WiMI8wiTBaMAEwfjBfVUZpbXaEMGpSKXUoMGcwQjBjMGYwgjABgep1MTBrMFRSKXUoMAGJB4j9MAFRjZFNXgMwWTCLMFMwaDBMMGcwTTB+MFkwTDABUWgwZnEhT92KPDBoMFUwWzBmMEQwXzBgME0wfjBZMAIAQwB1AGIAaQBjACAAMQAxAFIAZQBnAHUAbABhAHIAMQAuADQANQAxAEMAdQBiAGkAYwBfADEAMQAAAAMAAAAAAAD/OAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB//8AAgABAAAADAAAAAAAAAACAAEAAAAfAAEAAAABAAAACgAeACwAAURGTFQACAAEAAAAAP//AAEAAAABa2VybgAIAAAAAQAAAAEABAACAAgAAQAIAAEAMgAEAAAAFABUAN4ArAB+AKwArACsAKwArACsAKwArADeARoBGgEEARoBIAEqAUgAAgAFAAIADgAAABAAEAANABMAFAAOABYAFwAQABoAGwASAAoABP+cAAX/nAAG/5wAB/+cAAn/nAAK/5wAC/+cAAz/nAAN/5wAGv84AAsAEABkABEAZAASAGQAEwBkABQAZAAVAGQAFgBkABcAZAAYAGQAGQBkABoAZAAMABAAZAARAGQAEgBkABMAZAAUAGQAFQBkABYAZAAXAGQAGABkABkAZAAaAGQAGwBkAAkABP+cAAX/nAAG/5wAB/+cAAn/nAAK/5wAC/+cAAz/nAAN/5wABQAR/5wAEv+cABP/nAAW/5wAGv84AAEAGv+cAAIAEP+cABv/nAAHAAL/OAAQ/5wAEf+cABL/nAAT/5wAFv+cABv/OAABABr/OAAAAAEAAAAKABwAHgABREZMVAAIAAQAAAAA//8AAAAAAAA=)}
+:root{--g:#D8FF02;--d:#242522}
+html,body{margin:0;height:100%;overflow:hidden;background:transparent}
+body{display:grid;place-items:center}
+#stage{position:absolute;left:50%;top:50%;width:1200px;height:520px;margin:-260px 0 0 -600px}
+button{position:absolute;left:120px;top:140px;width:960px;height:240px;padding:0;border:0;background:none;cursor:pointer;font-family:C11,monospace;color:var(--d);-webkit-tap-highlight-color:transparent;outline:0;touch-action:manipulation}
+.body{position:absolute;inset:0;display:grid;place-items:center;transition:transform .32s cubic-bezier(.2,2.4,.4,1)}
+.face{position:absolute;left:-36px;top:-36px;width:1032px;height:312px;overflow:visible;filter:drop-shadow(0 0 18px #D8FF0255)}
+.wire{transition:opacity .15s}.busy .wire{opacity:0}
+/* Cubic 11 模擬粗體：向右複製 1 像素格 */
+.label{position:relative;font-size:120px;line-height:144px;white-space:nowrap;letter-spacing:12px;text-indent:12px}
+.busy .label{font-size:84px;letter-spacing:0;text-indent:0;transform:translateY(-18px)}
+.load{position:absolute;left:144px;right:144px;bottom:36px;height:24px;display:none;gap:12px}
+.load i{flex:1;background:var(--d);opacity:.18}
+.busy .load{display:flex}.load i.on{opacity:1}
+svg{position:absolute;left:-36px;top:-36px;width:1032px;height:312px;overflow:visible;pointer-events:none}
+button>svg path{fill:none;stroke:var(--g);stroke-width:12;opacity:0}
+.hot>svg path{animation:seg .08s steps(1) forwards;animation-delay:calc(var(--i)*22ms)}
+@keyframes seg{to{opacity:1}}
+button:focus-visible .label{text-decoration:underline;text-underline-offset:12px}
+.down .body{transform:scale(.93,.86);transition:transform .06s steps(2)}
+.px{position:absolute;background:var(--g);pointer-events:none}
+.ring{position:absolute;left:120px;top:140px;width:960px;height:240px;box-sizing:border-box;border:12px solid var(--g);pointer-events:none}
+.sig{position:absolute;left:528px;top:420px;display:flex;gap:24px}
+.sig i{width:36px;height:36px;background:var(--g)}
+@media (prefers-reduced-motion:reduce){.body{transition:none}.hot>svg path{animation-delay:0s}}
+</style>
+</head>
+<body>
+<div id="stage">
+<button type="button" aria-label="開始體驗">
+<svg viewBox="0 0 1032 312" aria-hidden="true"></svg>
+<span class="body"><svg class="face" viewBox="-36 -36 1032 312" aria-hidden="true">
+<path fill="none" stroke="#D8FF02" stroke-width="4" stroke-opacity=".45" d="M48-24H912L984 48V192L912 264H48L-24 192V48Z"/>
+<g fill="#D8FF02">
+<path d="M60 0H600L630 30H930L960 60V180L900 240H360L330 210H30L0 180V60Z"/>
+<path d="M642 0h36l18 18h-36zM702 0h36l18 18h-36zM762 0h36l18 18h-36zM822 0h72l18 18h-72z"/>
+<path d="M72 222H234L252 240H90zM264 228h18v12h-18zM294 228h18v12h-18z"/>
+</g>
+<g fill="#7E4EE7"><path d="M72-30H252L240-18H60zM708 258H900L888 270H696zM-30 84h12v72h-12zM978 84h12v72h-12z"/></g>
+<g class="wire" style="fill:none">
+<path style="opacity:.75;stroke:#242522;stroke-width:6" d="M24 156V60L60 24H222L246 48H390M936 84V180L900 216H738L714 192H570"/>
+<path style="stroke:#242522;stroke-width:12" d="M42 96v48M918 96v48M438 24h24m18 0h24m18 0h24"/>
+</g></svg><span class="label" aria-live="polite">開始體驗</span><span class="load"></span></span>
+</button>
+</div>
+<script>
+const S=document.getElementById('stage'),B=S.querySelector('button'),L=B.querySelector('.label'),
+svg=B.querySelector(':scope > svg'),load=B.querySelector('.load'),
+calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function fit(){S.style.transform=`scale(${Math.min(1,innerWidth/1200,innerHeight/520)})`}
+addEventListener('resize',fit);fit();
+
+/* 逐段邊框：沿切角外框切成小段 */
+const P=[[84,12],[948,12],[1020,84],[1020,228],[948,300],[84,300],[12,228],[12,84],[84,12]];
+let n=0;
+for(let k=0;k<8;k++){
+  const [a,b]=P[k],[c,d]=P[k+1],len=Math.hypot(c-a,d-b),q=Math.max(1,Math.round(len/72));
+  for(let j=0;j<q;j++){
+    const p=document.createElementNS('http://www.w3.org/2000/svg','path'),
+    at=t=>`${a+(c-a)*t} ${b+(d-b)*t}`;
+    p.setAttribute('d',`M${at((j+.1)/q)}L${at((j+.9)/q)}`);
+    p.style.setProperty('--i',n++);svg.append(p);
+  }
+}
+for(let i=0;i<16;i++)load.append(document.createElement('i'));
+
+let busy=false,held=false;
+const hot=v=>B.classList.toggle('hot',v||busy);
+B.onpointerenter=()=>hot(true);
+B.onpointerleave=()=>{hot(false);cancel()};
+B.onfocus=()=>B.matches(':focus-visible')&&hot(true);
+B.onblur=()=>{hot(false);cancel()};
+function press(){if(busy)return;held=true;hot(true);B.classList.add('down')}
+function cancel(){held=false;B.classList.remove('down')}
+B.onpointerdown=e=>{if(e.button===0)press()};
+B.onpointerup=()=>B.classList.remove('down');
+B.onpointercancel=cancel;
+B.onkeydown=e=>{if((e.key===' '||e.key==='Enter')){e.preventDefault();if(!e.repeat)press()}};
+B.onkeyup=e=>{if((e.key===' '||e.key==='Enter')&&held){e.preventDefault();start()}};
+B.onclick=start;
+
+function add(cls,frames,ms,css=''){
+  const e=document.createElement('div');e.className=cls;e.style.cssText=css;S.append(e);
+  e.animate(frames,{duration:ms,easing:'steps(9)',fill:'forwards'}).onfinish=()=>e.remove();
+  return e;
+}
+function burst(){
+  for(let i=0;i<24;i++){
+    const a=i/24*Math.PI*2,x=600+Math.cos(a)*470,y=260+Math.sin(a)*120,s=i%3?12:24,r=80+Math.random()*80;
+    add('px',[{transform:'none',opacity:1},{transform:`translate(${Math.cos(a)*r}px,${Math.sin(a)*r}px)`,opacity:0}],520,
+      `left:${x}px;top:${y}px;width:${s}px;height:${s}px`);
+  }
+}
+function start(){
+  if(busy)return;
+  busy=true;cancel();hot(true);
+  if(!calm){
+    burst();
+    add('ring',[{transform:'none',opacity:1},{transform:'scale(1.1,1.4)',opacity:0}],450);
+  }
+  const sig=add('sig',[{opacity:1},{opacity:0},{opacity:1},{opacity:0},{opacity:1},{opacity:0}],700);
+  sig.innerHTML='<i></i><i></i><i></i>';
+  B.classList.add('busy');B.setAttribute('aria-label','STARTING PROTOCOL');
+  L.textContent='STARTING PROTOCOL';
+  [...load.children].forEach((c,i)=>setTimeout(()=>c.classList.add('on'),250+i*140));
+  /* 正式串接：通知主頁開始遊戲 */
+  document.dispatchEvent(new CustomEvent('protocol:start'));
+  window.parent.postMessage({ type: 'protocol:start' }, '*');
+  setTimeout(reset,3400);
+}
+function reset(){
+  busy=false;B.classList.remove('busy');B.setAttribute('aria-label','開始體驗');
+  L.textContent='開始體驗';
+  [...load.children].forEach(c=>c.classList.remove('on'));
+  hot(B.matches(':hover'));
+}
+</script>
+</body>
+</html>
